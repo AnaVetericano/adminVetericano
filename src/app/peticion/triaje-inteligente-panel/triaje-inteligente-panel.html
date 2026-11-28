@@ -186,7 +186,7 @@
 
       <!-- Controles para aceptar o rechazar prioridad sugerida -->
       <div
-        *ngIf="triaje.prioridad_sugerida && !esDuplicada && !esEstadoTerminalPeticion"
+        *ngIf="triaje.prioridad_sugerida && !esDuplicada && !esEstadoTerminalPeticion && triaje.decision_veterinario !== 'NO_APLICA'"
         class="pt-2 border-t border-slate-200 space-y-2">
         <input
           type="text"
