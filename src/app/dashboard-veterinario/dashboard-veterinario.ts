@@ -120,6 +120,11 @@ export class DashboardVeterinarioComponent implements OnInit, AfterViewInit, OnD
   totalAtendidas = 0;
   totalUrgentes = 0;
 
+  // Atenciones clínicas reales del veterinario (tabla atencion_clinica en el backend).
+  // Concepto distinto de las peticiones "Atendidas": cuenta cada consulta nueva guardada.
+  totalAtencionesClinicas: number | null = null;
+  totalAnimalesUnicosAtendidos: number | null = null;
+
   // Modal Detalle de Petición
   modalDetalleAbierto = false;
   peticionSeleccionada: PeticionItem | null = null;
@@ -462,6 +467,7 @@ export class DashboardVeterinarioComponent implements OnInit, AfterViewInit, OnD
 
   cargarDashboardCompleto(): void {
     this.cargarPeticiones();
+    this.cargarEstadisticasAtenciones();
     this.cargarDatosMaletin();
     this.cargarSolicitudes();
     this.cargarCatalogoGeneral();
@@ -491,6 +497,22 @@ export class DashboardVeterinarioComponent implements OnInit, AfterViewInit, OnD
       error: (err) => {
         this.cargandoPeticiones = false;
         this.errorPeticiones = 'No se pudieron consultar las peticiones asignadas.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  cargarEstadisticasAtenciones(): void {
+    const url = `${environment.apiBaseUrl}/clinica/atenciones/estadisticas/`;
+    this.http.get<any>(url, { headers: this.getAuthHeaders() }).subscribe({
+      next: (res) => {
+        this.totalAtencionesClinicas = Number(res?.total_atenciones_clinicas ?? 0);
+        this.totalAnimalesUnicosAtendidos = Number(res?.total_animales_unicos_atendidos ?? 0);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.totalAtencionesClinicas = null;
+        this.totalAnimalesUnicosAtendidos = null;
         this.cdr.detectChanges();
       }
     });

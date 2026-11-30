@@ -1252,6 +1252,10 @@ export class HistoriaClinicaListComponent implements OnInit {
     if (!this.historiaSeleccionada) return;
     const historia = this.historiaSeleccionada;
     this.cerrarModalDetalle();
+    // Decisión explícita de una consulta nueva: clave nueva (solo local, no escribe en el backend).
+    if (Number(historia.id_animal) > 0) {
+      this.historiaService.nuevaClaveAtencion(historia.id_animal);
+    }
     const id = historia.id_consulta || historia.id_animal || historia.id_historia;
     this.router.navigate(['/inicio-admin/historia-clinica/editar', id], {
       queryParams: {
@@ -1266,6 +1270,12 @@ export class HistoriaClinicaListComponent implements OnInit {
   }
 
   abrirModalCrearEnHistorial(tipo: string = 'Consulta General'): void {
+    // Nueva consulta sobre un paciente existente: solo se prepara en el navegador la clave de
+    // idempotencia; la atención se registra en el backend únicamente al guardar.
+    const idAnimalAtencion = Number(this.historiaSeleccionada?.id_animal);
+    if (idAnimalAtencion > 0) {
+      this.historiaService.nuevaClaveAtencion(idAnimalAtencion);
+    }
     this.nuevoRegistroHistorial = {
       tipo: tipo,
       motivo: tipo,
@@ -2092,6 +2102,8 @@ export class HistoriaClinicaListComponent implements OnInit {
 
   // Métodos del Modal Nuevo Paciente (CP-Vet fast onboarding)
   abrirModalNuevoPaciente(): void {
+    // Cada registro de paciente nuevo es una atención distinta: se descarta la clave anterior.
+    this.historiaService.finalizarAtencionLocal(null);
     this.nuevoPaciente = {
       tutorDocumento: '',
       tutorNombre: '',

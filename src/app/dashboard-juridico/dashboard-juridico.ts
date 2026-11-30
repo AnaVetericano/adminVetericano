@@ -185,7 +185,16 @@ export class DashboardJuridicoComponent implements OnInit, OnDestroy {
   }
 
   // Getters para cálculos analíticos
+  /**
+   * Peticiones con un profesional asignado, tal como las cuenta el backend (`peticiones.asignadas`).
+   * Solo si una versión anterior del backend no envía el dato se conserva la aproximación previa
+   * (total − pendientes).
+   */
   get totalCasosAsignados(): number {
+    const asignadas = this.metricas?.peticiones?.asignadas;
+    if (typeof asignadas === 'number' && Number.isFinite(asignadas)) {
+      return asignadas;
+    }
     const total = this.metricas?.peticiones?.total || 0;
     const pendientes = this.metricas?.peticiones?.pendientes || 0;
     return Math.max(0, total - pendientes);

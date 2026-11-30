@@ -1884,8 +1884,13 @@ export class ActaSeresSintientes implements OnInit {
       }
     );
 
+    // Misma atención iniciada al seleccionar el paciente: reintentos no crean consultas nuevas.
+    const idAnimalAtencion = this.resolverIdAnimal(this.seguimientoSeleccionado);
+    const claveAtencion = this.historiaClinicaService.prepararAtencion(idAnimalAtencion);
+
     const payloadConsulta: any = {
       id_historia: idHistoria,
+      clave_atencion: claveAtencion,
       motivo_consulta: motivo,
       prioridad: this.prioridad || 'Normal',
       resultado_estado: this.resultadoEstado || 'Estable',
@@ -1936,6 +1941,7 @@ export class ActaSeresSintientes implements OnInit {
       next: (respConsulta) => {
         console.log('Consulta registrada con éxito:', respConsulta);
         const idConsultaGenerada = respConsulta?.id_consulta;
+        this.historiaClinicaService.finalizarAtencionLocal(idAnimalAtencion);
 
         // 1. Registrar Diagnóstico oficial asociado a la consulta
         if (idConsultaGenerada && (this.diagnosticoFinal || this.problemasClinicos.some(p => p && p.trim()))) {
@@ -3718,6 +3724,13 @@ export class ActaSeresSintientes implements OnInit {
     // 2. Guardar el animal seleccionado
     this.seguimientoSeleccionado = seguimiento;
 
+    // Nueva atención del paciente: solo se prepara en el navegador la clave de idempotencia del
+    // guardado. No se registra nada en el backend hasta guardar la consulta correctamente.
+    const idAnimalAtencion = this.resolverIdAnimal(seguimiento);
+    if (idAnimalAtencion) {
+      this.historiaClinicaService.nuevaClaveAtencion(idAnimalAtencion);
+    }
+
     // 3. TENEDOR / RESPONSABLE (precarga editable)
     this.tenedor = {
       nombres: String(
@@ -3888,6 +3901,8 @@ export class ActaSeresSintientes implements OnInit {
   }
 
   abrirModalRegistrarPaciente(): void {
+    // Cada registro de paciente nuevo es una atención distinta: se descarta la clave anterior.
+    this.historiaClinicaService.finalizarAtencionLocal(null);
     this.nuevoPacienteModal = {
       tutorDocumento: '2222222222',
       tutorNombre: 'CBA - Albergue Municipal Popayán',
