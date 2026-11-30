@@ -81,6 +81,17 @@ export interface VeterinarioRendimiento {
   casos_atendidos: number;
   pendientes_atencion: number;
   porcentaje_atencion: number;
+  /** Consultas clínicas nuevas guardadas (tabla atencion_clinica); distinto de casos_atendidos (peticiones). */
+  total_atenciones_clinicas?: number;
+  total_animales_unicos_atendidos?: number;
+}
+
+export interface AtencionesVeterinarioItem {
+  id_veterinario: number;
+  nombre_completo: string;
+  email: string;
+  total_atenciones_clinicas: number;
+  total_animales_unicos_atendidos: number;
 }
 
 export interface EstadisticasSuperAdmin {
@@ -110,6 +121,9 @@ export interface EstadisticasSuperAdmin {
   por_tipo: TipoEstadisticaItem[];
   por_prioridad: Record<string, number>;
   por_veterinario: VeterinarioRendimiento[];
+  total_atenciones_clinicas?: number;
+  total_animales_unicos_atendidos?: number;
+  atenciones_por_veterinario?: AtencionesVeterinarioItem[];
   usuarios: {
     total_usuarios: number;
     activos: number;

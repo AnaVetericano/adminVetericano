@@ -11,6 +11,8 @@ export interface MetricasPeticiones {
   finalizadas: number;
   urgentes: number;
   distribucionEstados: { [estado: string]: number };
+  /** Peticiones con un profesional asignado (cualquier estado). */
+  asignadas?: number;
 }
 
 export interface CasoVeterinario {
@@ -21,6 +23,28 @@ export interface CasoVeterinario {
   en_proceso: number;
   finalizadas: number;
   porcentaje_completado: number;
+  /** Atenciones clínicas reales (backend /peticiones/dashboard-juridico/); ausente en el fallback. */
+  total_atenciones_clinicas?: number;
+  total_animales_unicos_atendidos?: number;
+  /** false si el profesional está inactivo; es_veterinario false si su rol no es Veterinario (id 3). */
+  activo?: boolean;
+  es_veterinario?: boolean;
+  nombre_rol?: string | null;
+  duplicadas?: number;
+}
+
+export type GrupoEstadoPeticion = 'duplicada' | 'finalizada' | 'en_proceso' | 'pendiente';
+
+/**
+ * Misma regla que el backend (DashboardJuridicoView) para agrupar estados de petición:
+ * duplicadas aparte; finalizadas; en proceso (incluye "observación"); el resto, pendientes.
+ */
+export function clasificarEstadoPeticion(estado: unknown): GrupoEstadoPeticion {
+  const e = String(estado ?? '').toLowerCase();
+  if (e.includes('duplicad')) return 'duplicada';
+  if (['atendid', 'finaliz', 'cerrad', 'alta', 'resuelt'].some((t) => e.includes(t))) return 'finalizada';
+  if (['proceso', 'atenci', 'curso', 'tratam', 'observ'].some((t) => e.includes(t))) return 'en_proceso';
+  return 'pendiente';
 }
 
 export interface MetricasCBA {
@@ -125,6 +149,7 @@ export class DashboardJuridicoService {
     let enProceso = 0;
     let finalizadas = 0;
     let urgentes = 0;
+    let asignadas = 0;
 
     lista.forEach((p) => {
       // Estado normalizado
@@ -132,15 +157,16 @@ export class DashboardJuridicoService {
       const estadoNorm = estadoRaw.charAt(0).toUpperCase() + estadoRaw.slice(1).toLowerCase();
       distribucion[estadoNorm] = (distribucion[estadoNorm] || 0) + 1;
 
-      const eLow = estadoNorm.toLowerCase();
-      if (eLow.includes('pendiente') || eLow.includes('revisión') || eLow.includes('asignada')) {
-        pendientes++;
-      } else if (eLow.includes('proceso') || eLow.includes('curso') || eLow.includes('tratamiento')) {
-        enProceso++;
-      } else if (eLow.includes('atendida') || eLow.includes('finaliz') || eLow.includes('cerrad') || eLow.includes('resuelta')) {
+      const grupo = clasificarEstadoPeticion(estadoNorm);
+      if (grupo === 'finalizada') {
         finalizadas++;
-      } else {
+      } else if (grupo === 'en_proceso') {
+        enProceso++;
+      } else if (grupo === 'pendiente') {
         pendientes++;
+      }
+      if (p.asignado_a !== null && p.asignado_a !== undefined && p.asignado_a !== '') {
+        asignadas++;
       }
 
       // Prioridad urgente
@@ -157,7 +183,8 @@ export class DashboardJuridicoService {
       enProceso,
       finalizadas,
       urgentes,
-      distribucionEstados: distribucion
+      distribucionEstados: distribucion,
+      asignadas
     };
   }
 
@@ -207,6 +234,7 @@ export class DashboardJuridicoService {
         if (!targetVet) {
           // Crear entrada al vuelo si no estaba en funcionarios
           const nuevoId = idAsig || full;
+          const funcionario = funcionarios.find((f: any) => String(f.id_usuario ?? f.id ?? '') === idAsig);
           targetVet = {
             id_veterinario: nuevoId,
             nombre_completo: `${nombreAsig} ${apellidoAsig}`.trim(),
@@ -214,21 +242,36 @@ export class DashboardJuridicoService {
             pendientes: 0,
             en_proceso: 0,
             finalizadas: 0,
-            porcentaje_completado: 0
+            porcentaje_completado: 0,
+            es_veterinario: funcionario ? Number(funcionario.id_rol) === 3 : undefined,
+            nombre_rol: funcionario ? (funcionario.rol ?? funcionario.nombre_rol ?? null) : null
           };
           vetsMap.set(nuevoId, targetVet);
         }
+      } else if (idAsig) {
+        // Asignado sin nombre en la respuesta y fuera de los funcionarios activos de rol 3:
+        // se registra igualmente para no ocultar su carga de trabajo.
+        targetVet = {
+          id_veterinario: idAsig,
+          nombre_completo: `Usuario #${idAsig}`,
+          total_asignados: 0,
+          pendientes: 0,
+          en_proceso: 0,
+          finalizadas: 0,
+          porcentaje_completado: 0
+        };
+        vetsMap.set(idAsig, targetVet);
       }
 
       if (targetVet) {
         targetVet.total_asignados++;
-        const eLow = String(p.estado || '').toLowerCase();
-        if (eLow.includes('pendiente') || eLow.includes('revis') || eLow.includes('asignad')) {
-          targetVet.pendientes++;
-        } else if (eLow.includes('proceso') || eLow.includes('curso') || eLow.includes('tratam')) {
-          targetVet.en_proceso++;
-        } else if (eLow.includes('atendid') || eLow.includes('finaliz') || eLow.includes('cerrad')) {
+        const grupo = clasificarEstadoPeticion(p.estado);
+        if (grupo === 'finalizada') {
           targetVet.finalizadas++;
+        } else if (grupo === 'en_proceso') {
+          targetVet.en_proceso++;
+        } else if (grupo === 'duplicada') {
+          targetVet.duplicadas = (targetVet.duplicadas || 0) + 1;
         } else {
           targetVet.pendientes++;
         }

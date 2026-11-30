@@ -157,6 +157,41 @@
       </div>
     </section>
 
+    <!-- ATENCIONES CLÍNICAS = consultas nuevas guardadas (tabla atencion_clinica; independiente de los casos de peticiones) -->
+    <section class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-xs">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 class="text-sm font-bold text-[#170B3D]">Atenciones clínicas por veterinario</h3>
+        <p class="text-xs text-slate-500">
+          <strong class="text-[#170B3D]">{{ estadisticas?.total_atenciones_clinicas ?? 0 }}</strong> atenciones ·
+          <strong class="text-[#170B3D]">{{ estadisticas?.total_animales_unicos_atendidos ?? 0 }}</strong> animales distintos
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Veterinario</th>
+              <th class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center">Atenciones</th>
+              <th class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center">Animales distintos</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (vet of (estadisticas?.atenciones_por_veterinario || []); track vet.id_veterinario) {
+              <tr>
+                <td class="px-3 py-2 font-semibold text-[#170B3D]">{{ vet.nombre_completo }}</td>
+                <td class="px-3 py-2 text-center font-semibold">{{ vet.total_atenciones_clinicas }}</td>
+                <td class="px-3 py-2 text-center">{{ vet.total_animales_unicos_atendidos }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="px-3 py-4 text-center text-xs text-slate-500">Sin consultas clínicas guardadas en el período.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- GRÁFICAS COMPARATIVAS -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-xs">
