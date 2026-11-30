@@ -256,7 +256,7 @@
             </div>
             <div class="mt-2">
               <div class="text-2xl font-bold text-[#4141A5]">{{ totalCasosAsignados }}</div>
-              <p class="text-[10px] text-slate-500 font-medium truncate">A veterinarios</p>
+              <p class="text-[10px] text-slate-500 font-medium truncate">Con profesional asignado</p>
             </div>
           </div>
 
@@ -424,7 +424,7 @@
               </p>
             </div>
             <span class="text-xs font-semibold text-slate-400 shrink-0">
-              {{ metricas.casosVeterinarios.length }} vets
+              {{ metricas.casosVeterinarios.length }} profesionales
             </span>
           </div>
 
@@ -440,6 +440,15 @@
                     </div>
                     <span class="text-xs font-bold text-[#170B3D] truncate" [title]="vet.nombre_completo">
                       {{ vet.nombre_completo }}
+                    </span>
+                    <!-- Profesionales con asignaciones o consultas que no son veterinarios activos -->
+                    <span *ngIf="vet.activo === false"
+                      class="text-[9px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                      Inactivo
+                    </span>
+                    <span *ngIf="vet.es_veterinario === false && vet.nombre_rol"
+                      class="text-[9px] font-semibold uppercase tracking-wide text-[#4141A5] bg-[#4141A5]/5 border border-[#4141A5]/20 px-1.5 py-0.5 rounded shrink-0">
+                      {{ vet.nombre_rol }}
                     </span>
                   </div>
                   <span class="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">
@@ -465,6 +474,12 @@
                 <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
                   <span class="text-[#9A5B13] font-semibold">{{ vet.pendientes }} pendientes</span>
                   <span class="text-[#4141A5] font-semibold">{{ vet.en_proceso }} en proceso</span>
+                </div>
+                <!-- Atenciones clínicas reales (consultas realizadas), independientes de las peticiones -->
+                <div *ngIf="vet.total_atenciones_clinicas !== undefined" class="mt-1 flex items-center justify-between text-[10px] text-slate-500"
+                  title="Consultas clínicas nuevas guardadas por el veterinario (independiente de las peticiones asignadas)">
+                  <span class="font-semibold text-[#170B3D]">{{ vet.total_atenciones_clinicas }} atenciones clínicas</span>
+                  <span>{{ vet.total_animales_unicos_atendidos ?? 0 }} animales</span>
                 </div>
               </div>
 

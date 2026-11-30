@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of, forkJoin, throwError } from 'rxjs';
-import { map, catchError, delay, switchMap } from 'rxjs/operators';
+import { map, catchError, delay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
 export interface PacienteHistoria {
@@ -328,6 +328,81 @@ export class HistoriaClinicaService {
     );
   }
 
+  // ===========================================================================
+  // ATENCIONES CLÍNICAS POR VETERINARIO
+  // Una atención se registra en el backend SOLO al guardar correctamente una consulta nueva
+  // (misma transacción que la consulta). Abrir, recargar o abandonar el formulario no hace
+  // ninguna petición. Aquí solo se genera y conserva (sessionStorage, por paciente) la clave
+  // de idempotencia que acompaña el guardado, sus reintentos y el fallback secuencial; se
+  // libera cuando el guardado termina con éxito. El veterinario lo determina el backend.
+  // ===========================================================================
+  private static readonly STORAGE_ATENCIONES = 'vetericano_atenciones_activas';
+
+  private contextoAtencion(idAnimal?: number | string | null, contexto?: string): string {
+    const id = Number(idAnimal);
+    return Number.isFinite(id) && id > 0 ? `animal-${id}` : `nuevo-${contexto || 'paciente'}`;
+  }
+
+  private leerAtencionesActivas(): Record<string, { clave: string }> {
+    try {
+      const raw = sessionStorage.getItem(HistoriaClinicaService.STORAGE_ATENCIONES);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === 'object' ? data : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private escribirAtencionesActivas(mapa: Record<string, { clave: string }>): void {
+    try {
+      sessionStorage.setItem(HistoriaClinicaService.STORAGE_ATENCIONES, JSON.stringify(mapa));
+    } catch {
+      /* almacenamiento no disponible: el backend sigue garantizando una atención por consulta guardada */
+    }
+  }
+
+  private generarClaveAtencion(): string {
+    const c: any = (globalThis as any).crypto;
+    if (c && typeof c.randomUUID === 'function') {
+      return `web-${c.randomUUID()}`;
+    }
+    return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+
+  /** Clave de la consulta nueva en curso del paciente; la crea si no existe. No hace peticiones. */
+  prepararAtencion(idAnimal?: number | string | null, contexto?: string): string {
+    const llave = this.contextoAtencion(idAnimal, contexto);
+    const mapa = this.leerAtencionesActivas();
+    if (!mapa[llave]?.clave) {
+      mapa[llave] = { clave: this.generarClaveAtencion() };
+      this.escribirAtencionesActivas(mapa);
+    }
+    return mapa[llave].clave;
+  }
+
+  /**
+   * El veterinario decide explícitamente empezar OTRA consulta nueva: se descarta la clave anterior
+   * del paciente y se genera una nueva. Solo local; no registra nada en el backend.
+   */
+  nuevaClaveAtencion(idAnimal?: number | string | null, contexto?: string): string {
+    this.finalizarAtencionLocal(idAnimal, contexto);
+    return this.prepararAtencion(idAnimal, contexto);
+  }
+
+  obtenerAtencionActiva(idAnimal?: number | string | null, contexto?: string): { clave: string } | null {
+    return this.leerAtencionesActivas()[this.contextoAtencion(idAnimal, contexto)] || null;
+  }
+
+  /** Olvida la clave del paciente (tras guardar con éxito o al iniciar otro registro nuevo). */
+  finalizarAtencionLocal(idAnimal?: number | string | null, contexto?: string): void {
+    const llave = this.contextoAtencion(idAnimal, contexto);
+    const mapa = this.leerAtencionesActivas();
+    if (mapa[llave]) {
+      delete mapa[llave];
+      this.escribirAtencionesActivas(mapa);
+    }
+  }
+
   /**
    * CORRECCIÓN 1: Estructura del Payload en HistoriaClinicaService.crearExpedienteCompleto()
    * Adapta el payload para enviarlo exactamente con las llaves que Django espera:
@@ -362,8 +437,19 @@ export class HistoriaClinicaService {
       (Array.isArray(payload.fotos) && payload.fotos.length > 0 ? payload.fotos[0] : null) ||
       null;
 
+    // Atención clínica: la misma clave acompaña el POST principal, sus reintentos y el fallback.
+    const idAnimalAtencion = payload.id_animal || a.id_animal || null;
+    const contextoAtencion = payload.contexto_atencion || undefined;
+    const claveAtencion: string = payload.clave_atencion || this.prepararAtencion(idAnimalAtencion, contextoAtencion);
+    const cerrarAtencionLocal = () => {
+      if (!payload.clave_atencion || payload.clave_atencion === this.obtenerAtencionActiva(idAnimalAtencion, contextoAtencion)?.clave) {
+        this.finalizarAtencionLocal(idAnimalAtencion, contextoAtencion);
+      }
+    };
+
     const payloadBackend = {
       ...payload,
+      clave_atencion: claveAtencion,
       id_animal: payload.id_animal || a.id_animal || null,
       numero_historia: h.numero_historia || payload.numero_historia || null,
       sincronizacion_offline: !!payload.sincronizacion_offline,
@@ -496,11 +582,16 @@ export class HistoriaClinicaService {
             funcionario_recibe_cba: payloadBackend.hoja3.funcionarioRecibeCBA || ''
           }
         );
+        cerrarAtencionLocal();
         return resp;
       }),
       catchError(err => {
         console.warn('Fallo en expediente-completo POST, ejecutando fallback secuencial:', err);
-        return this.ejecutarCreacionSecuencial(payload);
+        // El fallback envía la misma clave: si el POST principal llegó a guardar, el backend
+        // devuelve la consulta existente en lugar de crear otra.
+        return this.ejecutarCreacionSecuencial({ ...payload, clave_atencion: claveAtencion }).pipe(
+          tap(() => cerrarAtencionLocal())
+        );
       })
     );
   }
@@ -704,6 +795,7 @@ export class HistoriaClinicaService {
 
             const payloadConsulta: any = {
               id_historia: idHistoria,
+              ...(payload.clave_atencion ? { clave_atencion: payload.clave_atencion } : {}),
               motivo_consulta: c.motivo_consulta || payload.motivoConsulta || 'Consulta clínica general',
               prioridad: c.prioridad || 'Normal',
               resultado_estado: c.resultado_estado || 'Estable',
@@ -1947,8 +2039,12 @@ export class HistoriaClinicaService {
     };
 
     // 2. Función constructora de respaldo para creación de expediente si el animal no tenía HC previa (POST)
+    // Clave de la atención que crea una nueva consulta en este guardado (null si solo se edita).
+    let claveAtencionUsada: string | null = null;
     const crearExpedienteFallback = () => {
+      claveAtencionUsada = claveAtencionUsada || (dto as any)?.clave_atencion || this.prepararAtencion(idAnimal);
       const payloadPost: any = {
+        clave_atencion: claveAtencionUsada,
         id_animal: idAnimal,
         numero_historia: historiaActual?.numero_historia || `HC-${idAnimal}`,
         animal: {
@@ -2134,6 +2230,7 @@ export class HistoriaClinicaService {
                 opsCons.push(
                   this.http.post<any>(urlConsultasBase, {
                     ...bodyConsultaCompleta,
+                    ...(claveAtencionUsada ? { clave_atencion: claveAtencionUsada } : {}),
                     id_historia: Number(idHistoriaEfectiva)
                   }, { headers: this.authHeaders }).pipe(catchError(() => of(null)))
                 );

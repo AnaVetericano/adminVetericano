@@ -144,6 +144,14 @@
 
     </div>
 
+    <!-- Atenciones clínicas reales (registro del backend, independiente de las peticiones) -->
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-1 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 shadow-xs text-[12px] text-slate-500"
+      title="Cuenta cada consulta clínica nueva que usted guarda correctamente. Abrir, consultar, editar o reintentar no la vuelve a contar.">
+      <span class="font-bold uppercase tracking-wide text-[11px] text-slate-400">Mis atenciones clínicas</span>
+      <span><strong class="text-base text-[#170B3D]" data-testid="total-atenciones-clinicas">{{ totalAtencionesClinicas ?? '—' }}</strong> consultas realizadas</span>
+      <span><strong class="text-base text-[#170B3D]" data-testid="total-animales-unicos">{{ totalAnimalesUnicosAtendidos ?? '—' }}</strong> animales distintos</span>
+    </div>
+
     <!-- ===================================================================== -->
     <!-- PISO 2: ALERTAS Y MALETÍN [4] | GRÁFICAS DUALES [5] | FARMACIA CBA [3]-->
     <!-- ===================================================================== -->

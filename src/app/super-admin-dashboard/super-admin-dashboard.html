@@ -322,12 +322,13 @@
                 <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center">Atendidas</th>
                 <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center">Pendientes</th>
                 <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center">% Cumplimiento</th>
+                <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 text-center" title="Consultas clínicas nuevas guardadas por el veterinario (independiente de las peticiones)">Atenciones clínicas</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
               @if (rendimientoVeterinarios.length === 0) {
                 <tr>
-                  <td colspan="6" class="px-4 py-8 text-center text-slate-500 text-xs font-medium">
+                  <td colspan="7" class="px-4 py-8 text-center text-slate-500 text-xs font-medium">
                     <div class="flex flex-col items-center gap-2 py-6">
                       <app-animal-icon tipo="perro" [tamano]="56" />
                       No hay registros de rendimiento veterinario disponibles en este momento.
@@ -359,6 +360,9 @@
                     >
                       {{ vet.porcentaje_atencion }}%
                     </span>
+                  </td>
+                  <td class="px-4 py-3 text-center font-semibold text-[#170B3D]">
+                    {{ vet.total_atenciones_clinicas ?? 0 }}
                   </td>
                 </tr>
               }

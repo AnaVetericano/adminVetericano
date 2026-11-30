@@ -43,6 +43,8 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
   // Identificador de la historia clínica en edición
   idHistoria: string | number = '';
   esNuevaConsulta: boolean = false;
+  /** Clave de la atención clínica iniciada para la nueva consulta en curso (se envía al guardar). */
+  claveAtencionNueva: string | null = null;
 
   // Control de pasos del Stepper (Paso 1: Consulta, Paso 2: Exámenes, Paso 3: Tratamientos)
   // Se inicia en 'consulta' para revisar la información desde el inicio del expediente
@@ -860,6 +862,29 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
     });
   }
 
+  /**
+   * Prepara (solo en el navegador) la clave de idempotencia de la consulta nueva en curso.
+   * No registra nada en el backend: la atención se contabiliza únicamente al guardar.
+   * @param nuevaDecision true cuando el veterinario pulsa "Nueva consulta" (clave nueva);
+   *        false al cargar/recargar la ruta con nueva_consulta=true (reutiliza la clave vigente
+   *        para que un reintento tras recargar no duplique la consulta).
+   */
+  private prepararClaveConsultaNueva(nuevaDecision: boolean): void {
+    const id = Number(
+      this.route.snapshot.queryParamMap.get('id_animal') ||
+      this.idAnimal ||
+      this.paciente?.id_animal ||
+      this.historiaOriginal?.id_animal ||
+      0
+    );
+    if (!id || isNaN(id) || id <= 0) {
+      return; // Sin paciente identificado: el servicio generará la clave al guardar.
+    }
+    this.claveAtencionNueva = nuevaDecision
+      ? this.historiaService.nuevaClaveAtencion(id)
+      : this.historiaService.prepararAtencion(id);
+  }
+
   iniciarNuevaConsulta(): void {
     Swal.fire({
       icon: 'question',
@@ -871,6 +896,7 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
     }).then((res) => {
       if (res.isConfirmed) {
         this.esNuevaConsulta = true;
+        this.prepararClaveConsultaNueva(true);
         this.motivo_consulta = 'Consulta y seguimiento médico';
         this.prioridad = 'Normal';
         this.anamnesis = '';
@@ -1997,6 +2023,7 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
         const esNuevaConsulta = this.route.snapshot.queryParamMap.get('nueva_consulta') === 'true';
         this.esNuevaConsulta = esNuevaConsulta;
         if (esNuevaConsulta) {
+          this.prepararClaveConsultaNueva(false);
           this.motivo_consulta = 'Consulta General';
           this.prioridad = 'Normal';
           this.anamnesis = '';
@@ -3673,6 +3700,9 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
     );
     (dto as any).id_animal = idAnimalEfectivo;
     (dto as any).animal = this.paciente || { id_animal: idAnimalEfectivo, nombre: 'Paciente' };
+    if (this.esNuevaConsulta && this.claveAtencionNueva) {
+      (dto as any).clave_atencion = this.claveAtencionNueva;
+    }
 
     const historiaBase = this.historiaOriginal || ({
       id_historia: Number(this.idHistoria) || 0,
@@ -3687,6 +3717,7 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
         this.guardando = false;
         this.formularioEnviado = false;
         this.esNuevaConsulta = false;
+        this.claveAtencionNueva = null;
         this.tieneDatosDesdeActa = false;
         this.tratamientosEliminadosIds = [];
         this.mensajeExito = resp.mensaje || (eraNuevaConsulta ? 'Nueva consulta clínica guardada exitosamente.' : 'Historia clínica actualizada con éxito.');
@@ -3764,7 +3795,9 @@ export class HistoriaClinica2Component implements OnInit, ComponenteConCambiosPe
         if (eraNuevaConsulta) {
           this.router.navigate([], {
             relativeTo: this.route,
-            queryParams: { id: this.idHistoria, id_consulta: resp.consulta_id || '' },
+            // nueva_consulta: null lo elimina realmente de la URL (con 'merge' se conservaba) para que
+            // recargar tras guardar no abra otra atención clínica.
+            queryParams: { id: this.idHistoria, id_consulta: resp.consulta_id || '', nueva_consulta: null },
             queryParamsHandling: 'merge'
           });
         }
