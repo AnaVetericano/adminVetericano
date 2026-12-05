@@ -8,26 +8,45 @@ import { Adopciones } from './adopciones';
 import { AuthService } from '../services/auth';
 
 /**
- * El Jurídico consulta Adopciones en modo lectura: el backend solo permite escrituras al
- * Administrador, así que el panel no debe ofrecer agregar, editar ni retirar.
+ * Adopciones es solo lectura para todos los roles (Administrador incluido).
+ * Administrador y Jurídico ven "Ver solicitudes" con contador de pendientes y enlace al historial.
  */
-describe('Adopciones · Jurídico en modo consulta', () => {
-  const crear = async (esAdmin: boolean) => {
+describe('Adopciones · solo lectura y botón Ver solicitudes', () => {
+  const crear = async (rol: 'admin' | 'juridico') => {
     await TestBed.configureTestingModule({
       imports: [Adopciones],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { isAdmin: () => esAdmin } },
+        {
+          provide: AuthService,
+          useValue: {
+            isAdmin: () => rol === 'admin',
+            isJuridico: () => rol === 'juridico'
+          }
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Adopciones);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     for (const peticion of http.match(r => r.method === 'GET' && r.url.includes('/adopciones/'))) {
-      peticion.flush([{ id: 7, nombre: 'Max', raza: 'Mestizo', descripcion: 'Tranquilo',
-        imagen: '', estado: 'Disponible', fecha: '2026-11-20' }]);
+      peticion.flush([{
+        id: 7,
+        nombre: 'Max',
+        especie: 'Canino',
+        raza: 'Mestizo',
+        sexo: 'Macho',
+        edad: '1 año',
+        descripcion: 'Tranquilo',
+        imagen: '',
+        imagenes: [],
+        estado: 'Disponible',
+        fecha: '2026-11-20',
+        publicacion_id: 31,
+        solicitudes_pendientes: 3
+      }]);
     }
     fixture.detectChanges();
     return { fixture, http };
@@ -39,31 +58,38 @@ describe('Adopciones · Jurídico en modo consulta', () => {
     TestBed.resetTestingModule();
   });
 
-  it('el Jurídico ve el listado sin botones de gestión', async () => {
-    const { fixture } = await crear(false);
-    const texto = (fixture.nativeElement as HTMLElement).textContent || '';
+  it('el Jurídico ve el listado sin Agregar/Editar/Eliminar, sin peticiones no-GET y con Ver solicitudes', async () => {
+    const { fixture, http } = await crear('juridico');
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = el.textContent || '';
+
     expect(texto).toContain('Max');
-    expect(texto).not.toContain('Agregar animal de compañía');
+    expect(texto).not.toContain('Agregar');
     expect(texto).not.toContain('Editar');
     expect(texto).not.toContain('Eliminar');
-  });
+    expect(texto).toContain('Ver solicitudes');
+    expect(el.querySelector('[data-testid="badge-solicitudes-pendientes"]')?.textContent?.trim()).toBe('3');
 
-  it('el Jurídico no puede abrir el modal ni disparar escrituras', async () => {
-    const { fixture, http } = await crear(false);
-    const c = fixture.componentInstance;
-    c.openModal(0);
-    expect(c.isModalOpen).toBe(false);
-    c.currentPet = { nombre: 'X', raza: 'Y', imagen: 'https://x', descripcion: 'Z', estado: 'Disponible', fecha: '' };
-    c.savePet();
-    c.deletePet(0);
+    const linkHistorial = Array.from(el.querySelectorAll('a')).find(a => a.textContent?.includes('Historial de publicaciones'));
+    expect(linkHistorial?.getAttribute('href')).toBe('/inicio-admin/adopciones/publicaciones');
+
+    const linkSolicitudes = Array.from(el.querySelectorAll('a')).find(a => a.textContent?.includes('Ver solicitudes'));
+    expect(linkSolicitudes?.getAttribute('href')).toBe('/inicio-admin/adopciones/publicaciones/31');
+
     http.expectNone(r => r.method !== 'GET');
   });
 
-  it('el Administrador conserva los botones de gestión', async () => {
-    const { fixture } = await crear(true);
-    const texto = (fixture.nativeElement as HTMLElement).textContent || '';
-    expect(texto).toContain('Agregar animal de compañía');
-    expect(texto).toContain('Editar');
-    expect(texto).toContain('Eliminar');
+  it('el Administrador tampoco ve Agregar/Editar/Eliminar y sí ve Ver solicitudes', async () => {
+    const { fixture, http } = await crear('admin');
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = el.textContent || '';
+
+    expect(texto).toContain('Max');
+    expect(texto).not.toContain('Agregar');
+    expect(texto).not.toContain('Editar');
+    expect(texto).not.toContain('Eliminar');
+    expect(texto).toContain('Ver solicitudes');
+    expect(el.querySelector('[data-testid="badge-solicitudes-pendientes"]')?.textContent?.trim()).toBe('3');
+    http.expectNone(r => r.method !== 'GET');
   });
 });

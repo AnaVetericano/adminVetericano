@@ -57,6 +57,7 @@ export class InicioAdministradorComponent implements OnInit, OnDestroy {
     ],
     comunidad: [
       '/inicio-admin/adopciones',
+      '/inicio-admin/adopciones/publicaciones',
       '/inicio-admin/eventos-voluntariado',
       '/inicio-admin/voluntarios',
     ],

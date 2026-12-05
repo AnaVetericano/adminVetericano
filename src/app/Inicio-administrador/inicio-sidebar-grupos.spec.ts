@@ -59,9 +59,14 @@ describe('Barra lateral · grupos plegables', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('Administrador: muestra Clínica, Comunidad e Inventario y compras', async () => {
+  it('Administrador: muestra Clínica, Comunidad e Inventario y compras con Publicaciones de adopción', async () => {
     const fixture = await crear('admin');
-    expect(titulosGrupos(fixture.nativeElement)).toEqual(['Clínica', 'Comunidad', 'Inventario y compras']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(titulosGrupos(el)).toEqual(['Clínica', 'Comunidad', 'Inventario y compras']);
+    const enlaces = Array.from(el.querySelectorAll('aside nav a')).map(a => a.textContent?.trim());
+    expect(enlaces).toContain('Adopciones');
+    expect(enlaces).toContain('Publicaciones de adopción');
+    expect(enlaces.indexOf('Publicaciones de adopción')).toBe(enlaces.indexOf('Adopciones') + 1);
   });
 
   it('abre solo el grupo de la pantalla actual y lo resalta', async () => {
@@ -93,11 +98,11 @@ describe('Barra lateral · grupos plegables', () => {
     expect(titulosGrupos(fixture.nativeElement)).toEqual(['Clínica']);
   });
 
-  it('Jurídico: sin grupos y con Adopciones visible', async () => {
+  it('Jurídico: sin grupos y con Adopciones y Publicaciones de adopción visibles', async () => {
     const fixture = await crear('juridico');
     const el = fixture.nativeElement as HTMLElement;
     expect(titulosGrupos(el)).toEqual([]);
     const enlaces = Array.from(el.querySelectorAll('aside nav a')).map(a => a.textContent?.trim());
-    expect(enlaces).toEqual(['Dashboard Jurídico', 'Adopciones', 'Inventario CBA', 'Peticiones']);
+    expect(enlaces).toEqual(['Dashboard Jurídico', 'Adopciones', 'Publicaciones de adopción', 'Inventario CBA', 'Peticiones']);
   });
 });

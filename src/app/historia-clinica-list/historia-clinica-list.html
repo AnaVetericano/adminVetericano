@@ -248,6 +248,14 @@
                         class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">
                         En Adopción
                       </span>
+                      <button
+                        *ngIf="!historia.ingresa_cba && historia.disponible_adopcion && puedeRetirarAdopcion(historia)"
+                        type="button"
+                        (click)="retirarDeAdopcion(historia)"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white hover:bg-[#FEECEB] text-[#B42318] border border-[#F5B7B1] transition-colors cursor-pointer"
+                        title="Retirar de adopción">
+                        Retirar de adopción
+                      </button>
                     </div>
                     <p class="text-xs text-slate-500 truncate">
                       {{ historia.animal_especie }} · {{ historia.animal_raza }}
@@ -295,9 +303,9 @@
               <!-- Acciones -->
               <td class="px-4 py-3 whitespace-nowrap text-center">
                 <div class="flex items-center justify-center gap-2">
-                  <!-- Enviar a Adopción (Cuando está en Hospitalizados) -->
+                  <!-- Enviar a Adopción (Cuando está en Hospitalizados, solo Veterinario) -->
                   <button
-                    *ngIf="historia.ingresa_cba"
+                    *ngIf="historia.ingresa_cba && authService.isVeterinario()"
                     type="button"
                     (click)="enviarAAdopcion(historia)"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs transition-colors cursor-pointer"
@@ -405,6 +413,14 @@
                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">
                     En Adopción
                   </span>
+                  <button
+                    *ngIf="!historia.ingresa_cba && historia.disponible_adopcion && puedeRetirarAdopcion(historia)"
+                    type="button"
+                    (click)="retirarDeAdopcion(historia)"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white hover:bg-[#FEECEB] text-[#B42318] border border-[#F5B7B1] transition-colors cursor-pointer"
+                    title="Retirar de adopción">
+                    Retirar de adopción
+                  </button>
                 </div>
                 <p class="text-xs text-slate-500 truncate">{{ historia.animal_especie }} · {{ historia.animal_raza }}</p>
               </div>
@@ -440,7 +456,7 @@
           <!-- Botones de acción -->
           <div class="space-y-2 pt-2 border-t border-slate-100">
             <button
-              *ngIf="historia.ingresa_cba"
+              *ngIf="historia.ingresa_cba && authService.isVeterinario()"
               type="button"
               (click)="enviarAAdopcion(historia)"
               class="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
@@ -2084,5 +2100,18 @@
 
     </div>
   </div>
+
+  @if (historiaParaPublicar && datosModalPublicar) {
+    <app-publicar-adopcion-modal
+      [nombre]="datosModalPublicar.nombre"
+      [especie]="datosModalPublicar.especie"
+      [raza]="datosModalPublicar.raza"
+      [edad]="datosModalPublicar.edad"
+      [sexo]="datosModalPublicar.sexo"
+      [descripcionInicial]="datosModalPublicar.descripcionInicial"
+      [enviando]="publicandoAdopcion"
+      (confirmar)="confirmarPublicacionAdopcion($event)"
+      (cancelar)="cancelarPublicacionAdopcion()" />
+  }
 
 </div>

@@ -19,7 +19,6 @@ describe('HistoriaClinicaList · descripción de adopción solo con información
   let component: HistoriaClinicaListComponent;
   let httpMock: HttpTestingController;
   let authSvc: AuthService;
-  let swalSpy: ReturnType<typeof vi.spyOn>;
 
   const historia = (overrides: Partial<HistoriaClinicaItem> = {}): HistoriaClinicaItem => ({
     id_historia: 10, id_animal: 25, id_consulta: 40, numero_historia: 'HC-10',
@@ -37,11 +36,8 @@ describe('HistoriaClinicaList · descripción de adopción solo con información
     httpMock = TestBed.inject(HttpTestingController);
     authSvc = TestBed.inject(AuthService);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    vi.spyOn(authSvc, 'isAdmin').mockReturnValue(true);
-    // El usuario acepta el texto que el formulario le propone.
-    swalSpy = vi.spyOn(Swal, 'fire').mockImplementation(
-      ((opciones: any) => Promise.resolve({ isConfirmed: true, value: opciones?.inputValue })) as any,
-    );
+    vi.spyOn(authSvc, 'isVeterinario').mockReturnValue(true);
+    vi.spyOn(Swal, 'fire').mockResolvedValue({ isConfirmed: true } as any);
     const fixture = TestBed.createComponent(HistoriaClinicaListComponent);
     component = fixture.componentInstance;
     vi.spyOn(component, 'cargarHistorias').mockImplementation(() => { component.cargando = false; });
@@ -59,26 +55,29 @@ describe('HistoriaClinicaList · descripción de adopción solo con información
     const h = historia();
     component.historias = [h];
     component.enviarAAdopcion(h);
-    await Promise.resolve();
 
-    const textoPropuesto = (swalSpy.mock.calls[0][0] as any).inputValue as string;
+    const textoPropuesto = component.datosModalPublicar?.descripcionInicial || '';
     expect(textoPropuesto).not.toContain(NOTA_CLINICA);
     expect(textoPropuesto).not.toContain(SENAS);
     expect(textoPropuesto).toContain('Luna');
 
+    const foto = new File(['img'], 'luna.jpg', { type: 'image/jpeg' });
+    component.confirmarPublicacionAdopcion({ descripcion: textoPropuesto, fotos: [foto] });
+
     httpMock.expectOne(r => r.method === 'PATCH' && r.url.includes('/historias/10/')).flush({});
     httpMock.expectOne(r => r.method === 'GET' && r.url.includes('consultas/?id_historia=10')).flush([]);
-    const patchAnimal = httpMock.expectOne(r => r.method === 'PATCH' && r.url.includes('/animales/animales/25/'));
-    expect(patchAnimal.request.body).not.toHaveProperty('observaciones');
-    expect(JSON.stringify(patchAnimal.request.body)).not.toContain(NOTA_CLINICA);
-    patchAnimal.flush({});
-    const putAdopcion = httpMock.expectOne(r => r.method === 'PUT' && r.url.includes('/api/adopciones/25/'));
-    expect(putAdopcion.request.body.descripcion).toBe(textoPropuesto);
-    expect(JSON.stringify(putAdopcion.request.body)).not.toContain(NOTA_CLINICA);
-    putAdopcion.flush({});
+    httpMock.expectNone(r => r.method === 'PATCH' && r.url.includes('/animales/animales/25/'));
+
+    const postPublicar = httpMock.expectOne(r => r.method === 'POST' && r.url.includes('/api/adopciones/25/publicar/'));
+    const fd = postPublicar.request.body as FormData;
+    expect(fd.get('descripcion')).toBe(textoPropuesto);
+    expect(String(fd.get('descripcion'))).not.toContain(NOTA_CLINICA);
+    postPublicar.flush({ id: 25, imagen: 'https://cdn.example/luna.jpg' });
+
     httpMock.expectOne(r => r.method === 'GET' && r.url.includes('/animales/estados/')).flush([]);
     httpMock.expectOne(r => r.method === 'POST' && r.url.includes('/animales/estados/')).flush({ id_estado_animal: 1 });
     await vi.waitFor(() => expect(h.disponible_adopcion).toBe(true));
+
     // La caché que usa "Editar ficha" conserva las notas clínicas: una edición posterior no las pisa.
     const cache = (component as any).mapaAnimales.get(25);
     expect(cache.observaciones).toBe(NOTA_CLINICA);
@@ -99,7 +98,7 @@ describe('HistoriaClinicaList · descripción de adopción solo con información
     return { put, patch };
   }
 
-  it('editar la ficha (Administrador) no convierte las observaciones en la descripción pública', () => {
+  it('editar la ficha no convierte las observaciones en la descripción pública', () => {
     const { put, patch } = editarFicha({});
     expect(put.request.body.descripcion).not.toContain(NOTA_CLINICA);
     expect(put.request.body.estado).toBe('Disponible');
