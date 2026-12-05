@@ -47,7 +47,7 @@
         <!-- 1. Dashboard Superadministrador -->
         <a
           routerLink="super-dashboard"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Dashboard Superadministrador"
@@ -61,7 +61,7 @@
         <!-- 2. Gestión de Administradores -->
         <a
           routerLink="administradores"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Gestión de Administradores"
@@ -75,7 +75,7 @@
         <!-- 3. Gestión de Sedes -->
         <a
           routerLink="sedes"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Gestión de Sedes"
@@ -89,7 +89,7 @@
         <!-- 4. Reportes Institucionales -->
         <a
           routerLink="reportes"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Reportes Institucionales"
@@ -107,7 +107,7 @@
       @if (authService.isAdmin()) {
         <a
           routerLink="/inicio-admin/graficas"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -139,7 +139,7 @@
           <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
             <a
               routerLink="especies"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -147,7 +147,7 @@
             </a>
             <a
               routerLink="examenes-clinicos"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -155,7 +155,7 @@
             </a>
             <a
               routerLink="listarmedicamentos"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -163,7 +163,7 @@
             </a>
             <a
               routerLink="patologias"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -194,7 +194,7 @@
           <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
             <a
               routerLink="adopciones"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -204,7 +204,7 @@
             </a>
             <a
               routerLink="eventos-voluntariado"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -212,7 +212,7 @@
             </a>
             <a
               routerLink="voluntarios"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -243,7 +243,7 @@
           <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
             <a
               routerLink="compras"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -251,7 +251,7 @@
             </a>
             <a
               routerLink="inventario"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -259,7 +259,7 @@
             </a>
             <a
               routerLink="/inicio-admin/inventario-juridico"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -267,7 +267,7 @@
             </a>
             <a
               routerLink="proveedores"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -281,7 +281,7 @@
       @if (authService.isJuridico()) {
         <a
           routerLink="/inicio-admin/dashboard-juridico"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -293,7 +293,7 @@
 
         <a
           routerLink="adopciones"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -326,7 +326,7 @@
 
         <a
           routerLink="/inicio-admin/inventario-juridico"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -341,7 +341,7 @@
       @if (authService.isVeterinario()) {
         <a
           routerLink="/inicio-admin/dashboard-veterinario"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -375,7 +375,7 @@
           <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
             <a
               routerLink="acta-seres-sintientes"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
               title="Historia Clínica Oficial (Consulta, Exámenes y Tratamientos)"
@@ -384,7 +384,7 @@
             </a>
             <a
               routerLink="inventario-veterinario"
-              routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+              routerLinkActive="nav-activo text-white"
               (click)="menuAbierto = false"
               class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
             >
@@ -399,7 +399,7 @@
       @if (authService.hasRole(['Administrador', 'Veterinario', 'Jurídico'])) {
         <a
           routerLink="/inicio-admin/peticion"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -431,7 +431,7 @@
       @if (authService.isAdmin()) {
         <a
           routerLink="usuarios-roles"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
