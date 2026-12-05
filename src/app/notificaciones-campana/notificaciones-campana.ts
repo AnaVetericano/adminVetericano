@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { NotificacionItem } from '../models/notificaciones';
 import { NotificacionesRealtimeService } from '../services/notificaciones-realtime.service';
 
@@ -11,6 +12,7 @@ import { NotificacionesRealtimeService } from '../services/notificaciones-realti
 })
 export class NotificacionesCampanaComponent {
   readonly realtime = inject(NotificacionesRealtimeService);
+  private readonly router = inject(Router, { optional: true });
   readonly abierto = signal(false);
   readonly estado = this.realtime.estado;
   readonly notificaciones = this.realtime.notificaciones;
@@ -55,6 +57,20 @@ export class NotificacionesCampanaComponent {
   marcarLeida(item: NotificacionItem): void {
     if (item && !item.leida) {
       this.realtime.marcarLeida(item.clave);
+    }
+  }
+
+  abrirNotificacion(item: NotificacionItem): void {
+    this.marcarLeida(item);
+    const idPublicacion = item?.referencia?.['id_publicacion'];
+    if (
+      item?.event_type === 'adopcion.solicitud_recibida' &&
+      idPublicacion !== undefined &&
+      idPublicacion !== null &&
+      String(idPublicacion).trim() !== ''
+    ) {
+      this.cerrarPanel();
+      void this.router?.navigate(['/inicio-admin/adopciones/publicaciones', idPublicacion]);
     }
   }
 

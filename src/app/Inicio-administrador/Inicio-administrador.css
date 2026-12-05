@@ -6,3 +6,33 @@
 .sidebar nav { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 .sidebar nav::-webkit-scrollbar { width: 6px; }
 .sidebar nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
+
+/* Grupos plegables: los apartados internos solo se ven con la barra expandida */
+.sidebar .nav-sub { display: none; }
+.sidebar:hover .nav-sub.abierto,
+.sidebar.is-open .nav-sub.abierto { display: block; }
+.sidebar .nav-grupo.contiene { color: #fff; }
+/*
+ * Apartado activo: neumorfismo suave (~50%, como las tarjetas de styles.css) adaptado al
+ * fondo morado: sombra oscura abajo-derecha, luz tenue arriba-izquierda, brillo fino arriba,
+ * borde inferior más oscuro y la barrita amarilla de siempre.
+ */
+.sidebar {
+  --nav-activo-fondo: #1D0F4A;
+  --nav-activo-relieve:
+    inset 3px 0 0 #F1C63C,
+    4px 4px 10px rgba(6, 2, 20, 0.55),
+    -4px -4px 10px rgba(255, 255, 255, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+.sidebar .nav-activo {
+  background-color: var(--nav-activo-fondo);
+  box-shadow: var(--nav-activo-relieve);
+}
+/* Barra colapsada o grupo cerrado: el grupo lleva el resaltado del apartado activo */
+.sidebar:not(:hover):not(.is-open) .nav-grupo.contiene,
+.sidebar .nav-grupo.contiene:not(.abierto) {
+  background-color: var(--nav-activo-fondo);
+  box-shadow: var(--nav-activo-relieve);
+}

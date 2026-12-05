@@ -17,6 +17,8 @@ import { Peticion } from './peticion/peticion';
 import { Voluntarios } from './voluntarios/voluntarios';
 import { EventosVoluntariado } from './eventos-voluntariado/eventos-voluntariado';
 import { Adopciones } from './adopciones/adopciones';
+import { AdopcionesPublicaciones } from './adopciones-publicaciones/adopciones-publicaciones';
+import { AdopcionPublicacionDetalle } from './adopcion-publicacion-detalle/adopcion-publicacion-detalle';
 import { ActaSeresSintientes } from './acta-seres-sintientes/acta-seres-sintientes';
 import { HistoriaClinica2Component } from './historia-clinica/historia-clinica';
 import { HistoriaClinicaListComponent } from './historia-clinica-list/historia-clinica-list';
@@ -78,7 +80,9 @@ export const routes: Routes = [
       { path: 'usuarios-roles', component: UsuariosRoles, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'voluntarios', component: Voluntarios, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'eventos-voluntariado', component: EventosVoluntariado, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
-      { path: 'adopciones', component: Adopciones, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
+      { path: 'adopciones/publicaciones', component: AdopcionesPublicaciones, canActivate: [roleGuard], data: { roles: ['Administrador', 'Jurídico'] } },
+      { path: 'adopciones/publicaciones/:id', component: AdopcionPublicacionDetalle, canActivate: [roleGuard], data: { roles: ['Administrador', 'Jurídico'] } },
+      { path: 'adopciones', component: Adopciones, canActivate: [roleGuard], data: { roles: ['Administrador', 'Jurídico'] } },
       { path: 'proveedores', component: Proveedores, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'compras', component: Compra, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'inventario', component: Inventario, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
