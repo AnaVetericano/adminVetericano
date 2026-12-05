@@ -6,6 +6,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { debounceTime } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { HistoriaClinicaService } from '../services/historia-clinica.service';
+import { AuthService } from '../services/auth';
 import { RealtimeEventosService } from '../services/realtime-eventos.service';
 import { environment, BACKEND_CLOUD_URL } from '../../environments/environment';
 import { AnimalIconComponent } from '../animal-icon/animal-icon';
@@ -34,6 +35,15 @@ export class Adopciones implements OnInit {
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
   private historiaService = inject(HistoriaClinicaService);
+  private authService = inject(AuthService);
+
+  /**
+   * Solo el Administrador gestiona el catálogo (el backend rechaza escrituras de otros roles).
+   * El Jurídico entra en modo consulta: sin agregar, editar ni retirar.
+   */
+  get puedeGestionar(): boolean {
+    return this.authService.isAdmin();
+  }
 
   constructor() {
     inject(RealtimeEventosService)
@@ -183,6 +193,7 @@ export class Adopciones implements OnInit {
 
   // Abrir modal (Crear o Editar)
   openModal(index: number | null = null) {
+    if (!this.puedeGestionar) return;
     if (index !== null) {
       this.isEditMode = true;
       const selectedPet = this.filteredPets[index];
@@ -210,6 +221,7 @@ export class Adopciones implements OnInit {
 
   // 2. GUARDAR (POST para crear / PUT para actualizar)
   savePet() {
+    if (!this.puedeGestionar) return;
     if (!this.currentPet.nombre || !this.currentPet.raza || !this.currentPet.imagen || !this.currentPet.descripcion) {
       Swal.fire({
         icon: 'warning',
@@ -303,6 +315,7 @@ export class Adopciones implements OnInit {
 
   // 3. ELIMINAR MASCOTA (DELETE)
   deletePet(index: number) {
+    if (!this.puedeGestionar) return;
     const petToDelete = this.filteredPets[index];
     
     Swal.fire({

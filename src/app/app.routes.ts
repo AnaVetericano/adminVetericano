@@ -76,7 +76,7 @@ export const routes: Routes = [
       { path: 'usuarios-roles', component: UsuariosRoles, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'voluntarios', component: Voluntarios, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'eventos-voluntariado', component: EventosVoluntariado, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
-      { path: 'adopciones', component: Adopciones, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
+      { path: 'adopciones', component: Adopciones, canActivate: [roleGuard], data: { roles: ['Administrador', 'Jurídico'] } },
       { path: 'proveedores', component: Proveedores, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'compras', component: Compra, canActivate: [roleGuard], data: { roles: ['Administrador'] } },
       { path: 'inventario', component: Inventario, canActivate: [roleGuard], data: { roles: ['Administrador'] } },

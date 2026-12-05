@@ -6,7 +6,9 @@
     <!-- ENCABEZADO -->
     <div class="py-0 mb-0">
 
-      <app-page-title titulo="Adopciones" subtitulo="Gestiona los animales de compañía disponibles para adopción" />
+      <app-page-title
+        titulo="Adopciones"
+        [subtitulo]="puedeGestionar ? 'Gestiona los animales de compañía disponibles para adopción' : 'Consulta los animales de compañía disponibles para adopción'" />
 
     </div>
 
@@ -42,8 +44,9 @@
 
       </div>
 
-      <!-- BOTÓN AGREGAR -->
+      <!-- BOTÓN AGREGAR (solo Administrador) -->
       <button
+        *ngIf="puedeGestionar"
         (click)="openModal()"
         class="bg-[#4141A5] hover:bg-[#353583] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer shrink-0 ml-auto"
       >
@@ -148,8 +151,8 @@
           </div>
 
 
-          <!-- BOTONES -->
-          <div class="flex gap-2">
+          <!-- BOTONES (solo Administrador) -->
+          <div *ngIf="puedeGestionar" class="flex gap-2">
 
             <!-- EDITAR -->
             <button
@@ -202,7 +205,7 @@
       </h3>
 
       <p class="text-sm text-slate-500 mt-1">
-        Intenta realizar otra búsqueda o agrega un nuevo animal de compañía.
+        {{ puedeGestionar ? 'Intenta realizar otra búsqueda o agrega un nuevo animal de compañía.' : 'Intenta realizar otra búsqueda.' }}
       </p>
 
     </div>
@@ -214,7 +217,7 @@
   <!-- MODAL -->
   <!-- ===================================================== -->
   <div
-    *ngIf="isModalOpen"
+    *ngIf="isModalOpen && puedeGestionar"
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
   >
 

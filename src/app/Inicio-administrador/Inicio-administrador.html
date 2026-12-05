@@ -342,8 +342,8 @@
         </a>
       }
 
-      <!-- 11. ADOPCIONES (Administrador) -->
-      @if (authService.isAdmin()) {
+      <!-- 11. ADOPCIONES (Administrador; Jurídico en solo lectura) -->
+      @if (authService.isAdmin() || authService.isJuridico()) {
         <a
           routerLink="adopciones"
           routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
