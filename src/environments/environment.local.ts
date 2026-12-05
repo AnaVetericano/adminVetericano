@@ -34,6 +34,7 @@ export const environment = {
   apiUrlMedicamentosCatalogo: `${BACKEND_LOCAL_URL}/api/medicamentos-catalogo/`,
   apiUrlSedes: `${BACKEND_LOCAL_URL}/api/sedes/`,
   apiUrlSuperAdmin: `${BACKEND_LOCAL_URL}/api/super-administrador/`,
+  apiUrlAnalitica: `${BACKEND_LOCAL_URL}/api/dashboard/analitica/`,
 
   // Sistema de notificaciones en tiempo real (WebSockets + REST central) contra el backend y ws LOCALES
   // (web 127.0.0.1:8000, ws 127.0.0.1:8002). Nunca usar aquí URLs de Railway/Vercel.
