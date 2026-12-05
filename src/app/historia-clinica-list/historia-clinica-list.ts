@@ -14,6 +14,7 @@ import { environment, BACKEND_CLOUD_URL } from '../../environments/environment';
 import { AnimalIconComponent } from '../animal-icon/animal-icon';
 import { PageTitleComponent } from '../page-title/page-title';
 import { PaginadorComponent, PaginarPipe, TAMANO_PAGINA_PREDETERMINADO } from '../paginador/paginador';
+import { PublicacionAdopcionPayload, PublicarAdopcionModal } from './publicar-adopcion-modal/publicar-adopcion-modal';
 
 export interface HistoriaClinicaItem {
   id_historia: number;
@@ -51,12 +52,12 @@ export interface HistoriaClinicaItem {
 @Component({
   selector: 'app-historia-clinica-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, AnimalIconComponent, PageTitleComponent, PaginadorComponent, PaginarPipe],
+  imports: [CommonModule, FormsModule, AnimalIconComponent, PageTitleComponent, PaginadorComponent, PaginarPipe, PublicarAdopcionModal],
   templateUrl: './historia-clinica-list.html',
   styleUrl: './historia-clinica-list.css'
 })
 export class HistoriaClinicaListComponent implements OnInit {
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   // Lista de historias obtenidas desde el backend
   historias: HistoriaClinicaItem[] = [];
   historiasFiltradas: HistoriaClinicaItem[] = [];
@@ -188,10 +189,20 @@ export class HistoriaClinicaListComponent implements OnInit {
   private progresoAdopcion: Map<number, {
     historiaActualizada: boolean;
     consultasActualizadas: boolean;
-    animalActualizado: boolean;
     adopcionActualizada: boolean;
     estadoRegistrado: boolean;
   }> = new Map();
+  historiaParaPublicar: HistoriaClinicaItem | null = null;
+  datosModalPublicar: {
+    nombre: string;
+    especie: string;
+    raza: string;
+    edad: string;
+    sexo: string;
+    descripcionInicial: string;
+  } | null = null;
+  publicandoAdopcion: boolean = false;
+  mapaCatalogoAdopciones: Map<number, { publicacion_id: number | null; puede_retirar: boolean }> = new Map();
 
   constructor(
     private http: HttpClient,
@@ -241,6 +252,13 @@ export class HistoriaClinicaListComponent implements OnInit {
       : new HttpHeaders({ 'Content-Type': 'application/json' });
   }
 
+  private get authHeadersSinJson(): HttpHeaders {
+    const token = localStorage.getItem('token');
+    return token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : new HttpHeaders();
+  }
+
   /**
    * Petición HTTP GET al backend para obtener todas las historias clínicas
    * Utiliza el backend desplegado en la nube
@@ -250,6 +268,7 @@ export class HistoriaClinicaListComponent implements OnInit {
     this.errorCarga = '';
     this.cdr.detectChanges();
 
+    this.cargarCatalogoAdopciones();
     const urlHistorias = environment.apiUrlHistorias || `${environment.apiUrlClinica}historias/`;
 
     // Primero precargamos mapa de animales si es posible, luego las historias
@@ -741,6 +760,7 @@ export class HistoriaClinicaListComponent implements OnInit {
               foto_url: fotoFinal,
               sexo: a.sexo || existente.sexo || porNombre.sexo || '',
               peso: a.peso ?? existente.peso ?? porNombre.peso ?? null,
+              fecha_nacimiento: a.fecha_nacimiento || existente.fecha_nacimiento || '',
               color: a.color || existente.color || '',
               microchip: a.microchip || existente.microchip || '',
               caracteristicas: a.caracteristicas || existente.caracteristicas || '',
@@ -1803,12 +1823,133 @@ export class HistoriaClinicaListComponent implements OnInit {
     }
   }
 
+  cargarCatalogoAdopciones(): void {
+    if (!this.authService.isVeterinario()) {
+      this.mapaCatalogoAdopciones.clear();
+      return;
+    }
+    const baseUrl = (environment.backendUrl || BACKEND_CLOUD_URL).replace(/\/+$/, '');
+    this.http.get<any>(`${baseUrl}/api/adopciones/`, { headers: this.authHeaders }).pipe(
+      catchError(() => of(null))
+    ).subscribe((resp) => {
+      if (!resp) return;
+      const lista = Array.isArray(resp) ? resp : (Array.isArray(resp?.results) ? resp.results : []);
+      this.mapaCatalogoAdopciones.clear();
+      for (const item of lista) {
+        const idAnimal = Number(item?.id);
+        if (idAnimal > 0) {
+          this.mapaCatalogoAdopciones.set(idAnimal, {
+            publicacion_id: item?.publicacion_id ?? null,
+            puede_retirar: item?.puede_retirar === true
+          });
+        }
+      }
+      this.cdr.detectChanges();
+    });
+  }
+
+  calcularEdadTexto(fechaNacimiento?: string | null): string {
+    if (!fechaNacimiento || !String(fechaNacimiento).trim()) return 'Sin dato';
+    const nac = new Date(fechaNacimiento);
+    if (isNaN(nac.getTime())) return 'Sin dato';
+    const hoy = new Date();
+    let meses = (hoy.getFullYear() - nac.getFullYear()) * 12 + (hoy.getMonth() - nac.getMonth());
+    if (hoy.getDate() < nac.getDate()) {
+      meses -= 1;
+    }
+    if (meses < 0) return 'Sin dato';
+    if (meses < 1) return 'Menos de 1 mes';
+    if (meses < 12) return meses === 1 ? '1 mes' : `${meses} meses`;
+    const anos = Math.floor(meses / 12);
+    return anos === 1 ? '1 año' : `${anos} años`;
+  }
+
+  puedeRetirarAdopcion(historia: HistoriaClinicaItem): boolean {
+    if (!historia || historia.ingresa_cba || !historia.disponible_adopcion) return false;
+    if (!this.authService.isVeterinario()) return false;
+    const entry = this.mapaCatalogoAdopciones.get(Number(historia.id_animal));
+    return entry?.puede_retirar === true;
+  }
+
+  retirarDeAdopcion(historia: HistoriaClinicaItem): void {
+    if (!historia || !this.puedeRetirarAdopcion(historia)) return;
+    const idAnim = Number(historia.id_animal);
+    if (!idAnim) return;
+
+    Swal.fire({
+      title: `Retirar de adopción a ${historia.animal_nombre}`,
+      text: 'Indica el motivo por el cual retiras esta publicación.',
+      input: 'textarea',
+      inputLabel: 'Motivo',
+      inputPlaceholder: 'Escribe el motivo (mínimo 5 caracteres)...',
+      showCancelButton: true,
+      confirmButtonText: 'Retirar',
+      cancelButtonText: 'Cancelar',
+      customClass: { popup: 'qa-destructivo' },
+      inputValidator: (valor) => {
+        if (!valor || valor.trim().length < 5) {
+          return 'El motivo debe tener al menos 5 caracteres.';
+        }
+        return null;
+      }
+    }).then((res) => {
+      if (!res.isConfirmed) return;
+      const motivo = String(res.value || '').trim();
+      const baseUrl = (environment.backendUrl || BACKEND_CLOUD_URL).replace(/\/+$/, '');
+      this.http.post<any>(
+        `${baseUrl}/api/adopciones/${idAnim}/retirar/`,
+        { motivo },
+        { headers: this.authHeaders }
+      ).subscribe({
+        next: () => {
+          historia.disponible_adopcion = false;
+          if (this.historiaSeleccionada && Number(this.historiaSeleccionada.id_historia) === Number(historia.id_historia)) {
+            this.historiaSeleccionada.disponible_adopcion = false;
+          }
+          this.mapaCatalogoAdopciones.delete(idAnim);
+          this.historiaService.guardarEstadoAdopcionLocal(idAnim, false, {
+            id_historia: historia.id_historia,
+            numero_historia: historia.numero_historia,
+            nombre: historia.animal_nombre,
+            especie: historia.animal_especie,
+            raza: historia.animal_raza,
+            imagen: historia.animal_foto
+          });
+          const prevAnim = this.mapaAnimales.get(idAnim);
+          if (prevAnim) {
+            this.mapaAnimales.set(idAnim, { ...prevAnim, disponible_adopcion: false });
+          }
+          this.aplicarFiltros(false);
+          this.cdr.detectChanges();
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Publicación retirada de adopción',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+          });
+        },
+        error: (err) => {
+          const mensaje = err?.error?.mensaje || err?.error?.detail || 'No fue posible retirar la publicación.';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error al retirar',
+            text: mensaje,
+            confirmButtonText: 'Aceptar'
+          });
+        }
+      });
+    });
+  }
+
   /**
    * Da el alta médica de hospitalización CBA (fuera de peligro = Estable) y envía al animal al módulo de Adopciones,
    * conservando su Historia Clínica abierta en el apartado normal por si regresa a control o reingreso.
    */
   enviarAAdopcion(historia: HistoriaClinicaItem): void {
-    if (!historia) return;
+    if (!historia || !this.authService.isVeterinario()) return;
 
     const idAnim = Number(historia.id_animal);
     const idHist = Number(historia.id_historia);
@@ -1821,16 +1962,10 @@ export class HistoriaClinicaListComponent implements OnInit {
       return;
     }
 
-    // Reservar la operación antes de abrir el diálogo de confirmación para impedir dobles solicitudes
+    // Reservar la operación antes de abrir el modal para impedir dobles solicitudes
     if (claveEnCurso > 0) {
       this.enviosAdopcionEnCurso.add(claveEnCurso);
     }
-
-    const liberarReserva = () => {
-      if (claveEnCurso > 0) {
-        this.enviosAdopcionEnCurso.delete(claveEnCurso);
-      }
-    };
 
     const animalCache = (idAnim && !isNaN(idAnim)) ? (this.mapaAnimales.get(idAnim) || {}) : {};
     // Solo información pública (nombre, especie, raza): nunca se precargan las observaciones clínicas
@@ -1838,261 +1973,268 @@ export class HistoriaClinicaListComponent implements OnInit {
     const descripcionPorDefecto =
       `${historia.animal_nombre || 'Paciente'} (${historia.animal_especie || 'Canino'} · ${historia.animal_raza || 'Mestizo'}) fue atendido y recuperado satisfactoriamente en el Centro de Bienestar Animal (CBA). Se encuentra fuera de peligro, en estado clínico estable y apto para adopción responsable.`;
 
-    Swal.fire({
-      title: `¿Dar alta y enviar a Adopción a ${historia.animal_nombre}?`,
-      html: `
-        <p>
-          • <strong>Alta de Hospitalización CBA:</strong> Pasará a estado <strong>Estable</strong> (fuera de peligro) y saldrá de <em>Hospitalizados</em>.<br/>
-          • <strong>Historia Clínica (${historia.numero_historia}):</strong> Permanecerá abierta en el listado <em>Normal</em> con todo su historial por si vuelve a consulta o reingreso.<br/>
-          • <strong>Módulo de Adopciones:</strong> Quedará publicado inmediatamente como <strong>Disponible</strong>.
-        </p>
-        <p class="qa-nota">Descripción para la ficha de Adopción:</p>
-      `,
-      input: 'textarea',
-      inputValue: descripcionPorDefecto,
-      inputPlaceholder: 'Describa el carácter, recuperación y estado del animal para su adopción...',
-      showCancelButton: true,
-      confirmButtonText: 'Confirmar alta y enviar a adopción',
-      cancelButtonText: 'Cancelar'
-    }).then((result) => {
-      if (!result.isConfirmed) {
-        liberarReserva();
-        return;
-      }
+    this.historiaParaPublicar = historia;
+    this.datosModalPublicar = {
+      nombre: historia.animal_nombre || 'Paciente',
+      especie: historia.animal_especie || 'Canino',
+      raza: historia.animal_raza || 'Mestizo',
+      edad: this.calcularEdadTexto(animalCache.fecha_nacimiento),
+      sexo: historia.animal_sexo || animalCache.sexo || 'Sin dato',
+      descripcionInicial: descripcionPorDefecto
+    };
+    this.publicandoAdopcion = false;
+    this.cdr.detectChanges();
+  }
 
-      // Revalidar estado tras confirmar el diálogo
-      if (historia.disponible_adopcion && !historia.ingresa_cba) {
-        liberarReserva();
-        return;
-      }
-
-      const descripcionFinal = String(result.value || descripcionPorDefecto).trim() || descripcionPorDefecto;
-      const fotoAnimal = historia.animal_foto || animalCache.foto_url || '';
-      const esAdmin = this.authService.isAdmin();
-
-      const progreso = (claveEnCurso > 0 ? this.progresoAdopcion.get(claveEnCurso) : null) || {
-        historiaActualizada: false,
-        consultasActualizadas: false,
-        animalActualizado: false,
-        adopcionActualizada: false,
-        estadoRegistrado: false
-      };
+  cancelarPublicacionAdopcion(): void {
+    if (this.publicandoAdopcion) return;
+    if (this.historiaParaPublicar) {
+      const idAnim = Number(this.historiaParaPublicar.id_animal);
+      const idHist = Number(this.historiaParaPublicar.id_historia);
+      const claveEnCurso = idAnim > 0 ? idAnim : idHist;
       if (claveEnCurso > 0) {
-        this.progresoAdopcion.set(claveEnCurso, progreso);
+        this.enviosAdopcionEnCurso.delete(claveEnCurso);
       }
+    }
+    this.historiaParaPublicar = null;
+    this.datosModalPublicar = null;
+    this.cdr.detectChanges();
+  }
 
-      const envolverErrorPaso = (paso: string) =>
-        catchError((err: any) => throwError(() => ({ paso, original: err })));
+  confirmarPublicacionAdopcion(evento: PublicacionAdopcionPayload): void {
+    const historia = this.historiaParaPublicar;
+    if (!historia || this.publicandoAdopcion) return;
 
-      // Paso 1: Actualizar Historia Clínica (si aplica y aún no se completó en un intento previo)
-      const pasoHistoria$: Observable<any> = (idHist > 0 && !progreso.historiaActualizada)
-        ? this.http.patch(
-            `${environment.apiUrlHistorias || (environment.apiUrlClinica + 'historias/')}${idHist}/`,
-            { estado_general: 'Estable' },
-            { headers: this.authHeaders }
-          ).pipe(
-            tap(() => { progreso.historiaActualizada = true; }),
-            envolverErrorPaso('actualización de la historia clínica')
-          )
-        : of(null);
+    const idAnim = Number(historia.id_animal);
+    const idHist = Number(historia.id_historia);
+    const claveEnCurso = idAnim > 0 ? idAnim : idHist;
 
-      // Paso 2: Actualizar Consultas hospitalarias (ingresa_cba = false)
-      const pasoConsultas$ = (): Observable<any> => {
-        if (idHist <= 0 || progreso.consultasActualizadas) {
-          return of(null);
-        }
-        const urlConsHist = `${environment.apiUrlClinica}consultas/?id_historia=${idHist}`;
-        return this.http.get<any>(urlConsHist, { headers: this.authHeaders }).pipe(
-          switchMap((resCons) => {
-            const arrCons = Array.isArray(resCons) ? resCons : (resCons?.results || []);
-            const filtradas = arrCons.filter((c: any) => Number(c?.id_historia) === idHist && c?.id_consulta);
-            if (filtradas.length === 0) return of(null);
-            return forkJoin(
-              filtradas.map((c: any) =>
-                this.http.patch(
-                  `${environment.apiUrlClinica}consultas/${c.id_consulta}/`,
-                  { ingresa_cba: false, resultado_estado: 'Estable' },
-                  { headers: this.authHeaders }
-                )
+    if (historia.disponible_adopcion && !historia.ingresa_cba) {
+      if (claveEnCurso > 0) this.enviosAdopcionEnCurso.delete(claveEnCurso);
+      this.historiaParaPublicar = null;
+      this.datosModalPublicar = null;
+      return;
+    }
+
+    this.publicandoAdopcion = true;
+
+    const liberarReserva = () => {
+      this.publicandoAdopcion = false;
+      if (claveEnCurso > 0) {
+        this.enviosAdopcionEnCurso.delete(claveEnCurso);
+      }
+    };
+
+    const animalCache = (idAnim && !isNaN(idAnim)) ? (this.mapaAnimales.get(idAnim) || {}) : {};
+    const descripcionPorDefecto = this.datosModalPublicar?.descripcionInicial || '';
+    const descripcionFinal = String(evento.descripcion || descripcionPorDefecto).trim() || descripcionPorDefecto;
+    const fotoAnimal = historia.animal_foto || animalCache.foto_url || '';
+
+    const progreso = (claveEnCurso > 0 ? this.progresoAdopcion.get(claveEnCurso) : null) || {
+      historiaActualizada: false,
+      consultasActualizadas: false,
+      adopcionActualizada: false,
+      estadoRegistrado: false
+    };
+    if (claveEnCurso > 0) {
+      this.progresoAdopcion.set(claveEnCurso, progreso);
+    }
+
+    const envolverErrorPaso = (paso: string) =>
+      catchError((err: any) => throwError(() => ({ paso, original: err })));
+
+    // Paso 1: Actualizar Historia Clínica (si aplica y aún no se completó en un intento previo)
+    const pasoHistoria$: Observable<any> = (idHist > 0 && !progreso.historiaActualizada)
+      ? this.http.patch(
+          `${environment.apiUrlHistorias || (environment.apiUrlClinica + 'historias/')}${idHist}/`,
+          { estado_general: 'Estable' },
+          { headers: this.authHeaders }
+        ).pipe(
+          tap(() => { progreso.historiaActualizada = true; }),
+          envolverErrorPaso('actualización de la historia clínica')
+        )
+      : of(null);
+
+    // Paso 2: Actualizar Consultas hospitalarias (ingresa_cba = false)
+    const pasoConsultas$ = (): Observable<any> => {
+      if (idHist <= 0 || progreso.consultasActualizadas) {
+        return of(null);
+      }
+      const urlConsHist = `${environment.apiUrlClinica}consultas/?id_historia=${idHist}`;
+      return this.http.get<any>(urlConsHist, { headers: this.authHeaders }).pipe(
+        switchMap((resCons) => {
+          const arrCons = Array.isArray(resCons) ? resCons : (resCons?.results || []);
+          const filtradas = arrCons.filter((c: any) => Number(c?.id_historia) === idHist && c?.id_consulta);
+          if (filtradas.length === 0) return of(null);
+          return forkJoin(
+            filtradas.map((c: any) =>
+              this.http.patch(
+                `${environment.apiUrlClinica}consultas/${c.id_consulta}/`,
+                { ingresa_cba: false, resultado_estado: 'Estable' },
+                { headers: this.authHeaders }
               )
-            );
-          }),
-          tap(() => { progreso.consultasActualizadas = true; }),
-          envolverErrorPaso('actualización de las consultas hospitalarias')
-        );
-      };
+            )
+          );
+        }),
+        tap(() => { progreso.consultasActualizadas = true; }),
+        envolverErrorPaso('actualización de las consultas hospitalarias')
+      );
+    };
 
-      // Paso 3: Actualizar ficha del Animal (disponible_adopcion = true)
-      const pasoAnimal$ = (): Observable<any> => {
-        if (idAnim <= 0 || progreso.animalActualizado) {
-          return of(null);
+    // Paso 3: Publicar en Adopciones (POST multipart FormData /api/adopciones/{id}/publicar/)
+    let respuestaPublicacion: any = null;
+    const pasoPublicar$ = (): Observable<any> => {
+      if (idAnim <= 0 || progreso.adopcionActualizada) {
+        return of(null);
+      }
+      const baseUrl = (environment.backendUrl || BACKEND_CLOUD_URL).replace(/\/+$/, '');
+      const urlPublicar = `${baseUrl}/api/adopciones/${idAnim}/publicar/`;
+      const formData = new FormData();
+      formData.append('descripcion', descripcionFinal);
+      for (const foto of evento.fotos || []) {
+        formData.append('fotos', foto);
+      }
+      return this.http.post<any>(urlPublicar, formData, { headers: this.authHeadersSinJson }).pipe(
+        tap((resp) => {
+          respuestaPublicacion = resp;
+          progreso.adopcionActualizada = true;
+        }),
+        envolverErrorPaso('publicación en el módulo de Adopciones')
+      );
+    };
+
+    // Paso 5: Verificar si ya existe estado oficial actual y registrar «Disponible para Adopción»
+    const pasoEstadoOficial$ = (): Observable<any> => {
+      if (idAnim <= 0 || progreso.estadoRegistrado) {
+        return of(null);
+      }
+      return this.historiaService.tieneEstadoOficialActual(idAnim, 'Disponible para Adopción').pipe(
+        switchMap((yaRegistrado) => {
+          if (yaRegistrado) {
+            return of({ omitido_por_existente: true });
+          }
+          return this.historiaService.registrarEstadoAnimal(
+            idAnim,
+            'Disponible para Adopción',
+            `Alta médica de hospitalización CBA — ${descripcionFinal}`
+          );
+        }),
+        tap(() => { progreso.estadoRegistrado = true; }),
+        envolverErrorPaso('registro del estado oficial «Disponible para Adopción»')
+      );
+    };
+
+    // Ejecución secuencial estricta: si falla un requisito previo, no continúan los siguientes pasos
+    pasoHistoria$.pipe(
+      switchMap(() => pasoConsultas$()),
+      switchMap(() => pasoPublicar$()),
+      switchMap(() => pasoEstadoOficial$()),
+      finalize(() => liberarReserva())
+    ).subscribe({
+      next: () => {
+        if (claveEnCurso > 0) {
+          this.progresoAdopcion.delete(claveEnCurso);
         }
-        const urlAnimal = `${environment.apiUrlAnimales || (environment.apiUrlClinica.replace(/\/clinica\/$/, '/animales/animales/'))}${idAnim}/`;
-        return this.http.patch(
-          urlAnimal,
-          {
+
+        this.historiaParaPublicar = null;
+        this.datosModalPublicar = null;
+
+        const imagenPublicada = this.normalizarUrlFoto(
+          respuestaPublicacion?.imagen || respuestaPublicacion?.imagenes?.[0] || ''
+        ) || fotoAnimal;
+
+        // Actualizar estado en memoria y caché sincronizado solo tras confirmar todo el flujo
+        historia.ingresa_cba = false;
+        historia.estado_general = 'Estable';
+        historia.disponible_adopcion = true;
+        if (imagenPublicada && !historia.animal_foto) {
+          historia.animal_foto = imagenPublicada;
+        }
+
+        if (this.historiaSeleccionada && Number(this.historiaSeleccionada.id_historia) === idHist) {
+          this.historiaSeleccionada.ingresa_cba = false;
+          this.historiaSeleccionada.estado_general = 'Estable';
+          this.historiaSeleccionada.disponible_adopcion = true;
+        }
+
+        this.historiaService.guardarEstadoCbaLocal(idHist, idAnim, false, {
+          canil_asignado: '',
+          motivo_ingreso_cba: 'Alta médica de hospitalización CBA — Enviado a Adopción',
+          funcionario_recibe_cba: historia.funcionario_recibe_cba || this.obtenerVeterinarioSesion()
+        });
+
+        this.historiaService.guardarEstadoAdopcionLocal(idAnim, true, {
+          id_historia: idHist,
+          numero_historia: historia.numero_historia,
+          nombre: historia.animal_nombre || 'Paciente',
+          especie: historia.animal_especie || 'Canino',
+          raza: historia.animal_raza || 'Mestizo',
+          imagen: imagenPublicada,
+          descripcion: descripcionFinal,
+          estado: 'Disponible'
+        });
+
+        if (idHist > 0) {
+          const prevCons = this.mapaConsultasPorHistoria.get(idHist) || {};
+          this.mapaConsultasPorHistoria.set(idHist, {
+            ...prevCons,
+            ingresa_cba: false
+          });
+        }
+
+        if (idAnim > 0) {
+          const prevAnim = this.mapaAnimales.get(idAnim) || {};
+          this.mapaAnimales.set(idAnim, {
+            ...prevAnim,
             disponible_adopcion: true,
-            // Descripción pública de adopción. Las observaciones clínicas no se tocan.
+            // Solo la descripción pública cambió; las observaciones clínicas siguen siendo las del servidor.
             caracteristicas: descripcionFinal,
-            ...(fotoAnimal ? { foto_url: fotoAnimal } : {})
-          },
-          { headers: this.authHeaders }
-        ).pipe(
-          tap(() => { progreso.animalActualizado = true; }),
-          envolverErrorPaso('actualización de la ficha del animal')
-        );
-      };
-
-      // Paso 4: Publicar en Adopciones (exclusivo para Administrador)
-      const pasoAdopcion$ = (): Observable<any> => {
-        if (idAnim <= 0 || !esAdmin || progreso.adopcionActualizada) {
-          return of(null);
-        }
-        const baseUrl = (environment.backendUrl || BACKEND_CLOUD_URL).replace(/\/+$/, '');
-        const urlAdopcion = `${baseUrl}/api/adopciones/${idAnim}/`;
-        return this.http.put(
-          urlAdopcion,
-          {
-            nombre: historia.animal_nombre || 'Paciente',
-            raza: historia.animal_raza || 'Mestizo',
-            imagen: fotoAnimal || '',
-            descripcion: descripcionFinal,
-            estado: 'Disponible'
-          },
-          { headers: this.authHeaders }
-        ).pipe(
-          tap(() => { progreso.adopcionActualizada = true; }),
-          envolverErrorPaso('publicación en el módulo de Adopciones')
-        );
-      };
-
-      // Paso 5: Verificar si ya existe estado oficial actual y registrar «Disponible para Adopción»
-      const pasoEstadoOficial$ = (): Observable<any> => {
-        if (idAnim <= 0 || progreso.estadoRegistrado) {
-          return of(null);
-        }
-        return this.historiaService.tieneEstadoOficialActual(idAnim, 'Disponible para Adopción').pipe(
-          switchMap((yaRegistrado) => {
-            if (yaRegistrado) {
-              return of({ omitido_por_existente: true });
-            }
-            return this.historiaService.registrarEstadoAnimal(
-              idAnim,
-              'Disponible para Adopción',
-              `Alta médica de hospitalización CBA — ${descripcionFinal}`
-            );
-          }),
-          tap(() => { progreso.estadoRegistrado = true; }),
-          envolverErrorPaso('registro del estado oficial «Disponible para Adopción»')
-        );
-      };
-
-      // Ejecución secuencial estricta: si falla un requisito previo, no continúan los siguientes pasos
-      pasoHistoria$.pipe(
-        switchMap(() => pasoConsultas$()),
-        switchMap(() => pasoAnimal$()),
-        switchMap(() => pasoAdopcion$()),
-        switchMap(() => pasoEstadoOficial$()),
-        finalize(() => liberarReserva())
-      ).subscribe({
-        next: () => {
-          if (claveEnCurso > 0) {
-            this.progresoAdopcion.delete(claveEnCurso);
-          }
-
-          // Actualizar estado en memoria y caché sincronizado solo tras confirmar todo el flujo
-          historia.ingresa_cba = false;
-          historia.estado_general = 'Estable';
-          historia.disponible_adopcion = true;
-
-          if (this.historiaSeleccionada && Number(this.historiaSeleccionada.id_historia) === idHist) {
-            this.historiaSeleccionada.ingresa_cba = false;
-            this.historiaSeleccionada.estado_general = 'Estable';
-            this.historiaSeleccionada.disponible_adopcion = true;
-          }
-
-          this.historiaService.guardarEstadoCbaLocal(idHist, idAnim, false, {
-            canil_asignado: '',
-            motivo_ingreso_cba: 'Alta médica de hospitalización CBA — Enviado a Adopción',
-            funcionario_recibe_cba: historia.funcionario_recibe_cba || this.obtenerVeterinarioSesion()
+            foto_url: imagenPublicada || prevAnim.foto_url || ''
           });
-
-          this.historiaService.guardarEstadoAdopcionLocal(idAnim, true, {
-            id_historia: idHist,
-            numero_historia: historia.numero_historia,
-            nombre: historia.animal_nombre || 'Paciente',
-            especie: historia.animal_especie || 'Canino',
-            raza: historia.animal_raza || 'Mestizo',
-            imagen: fotoAnimal,
-            descripcion: descripcionFinal,
-            estado: 'Disponible'
-          });
-
-          if (idHist > 0) {
-            const prevCons = this.mapaConsultasPorHistoria.get(idHist) || {};
-            this.mapaConsultasPorHistoria.set(idHist, {
-              ...prevCons,
-              ingresa_cba: false
-            });
-          }
-
-          if (idAnim > 0) {
-            const prevAnim = this.mapaAnimales.get(idAnim) || {};
-            this.mapaAnimales.set(idAnim, {
-              ...prevAnim,
-              disponible_adopcion: true,
-              // Solo la descripción pública cambió; las observaciones clínicas siguen siendo las del servidor.
-              caracteristicas: descripcionFinal,
-              foto_url: fotoAnimal || prevAnim.foto_url || ''
-            });
-          }
-
-          this.aplicarFiltros(false);
-          this.cdr.detectChanges();
-
-          const puedeIrAAdopciones = this.authService.isAdmin();
-          Swal.fire({
-            icon: 'success',
-            title: 'Alta médica y envío a Adopción',
-            text: `${historia.animal_nombre} ya está disponible en Adopciones y su historia clínica (${historia.numero_historia}) quedó guardada en el apartado normal.`,
-            showCancelButton: puedeIrAAdopciones,
-            confirmButtonText: puedeIrAAdopciones ? 'Ir a Adopciones' : 'Ver en Historias Normales',
-            cancelButtonText: 'Ver en Historias Normales'
-          }).then((resNav) => {
-            if (puedeIrAAdopciones && resNav.isConfirmed) {
-              this.router.navigate(['/inicio-admin/adopciones']);
-            } else {
-              this.cambiarVistaHospitalizados(false);
-            }
-          });
-        },
-        error: (errEnvuelto: any) => {
-          const pasoFallido = errEnvuelto?.paso || 'proceso de envío a adopción';
-          const errReal = errEnvuelto?.original ?? errEnvuelto;
-          console.error(`Error en ${pasoFallido}:`, errReal);
-
-          const pasosCompletados: string[] = [];
-          if (progreso.historiaActualizada) pasosCompletados.push('historia clínica');
-          if (progreso.consultasActualizadas) pasosCompletados.push('consultas hospitalarias');
-          if (progreso.animalActualizado) pasosCompletados.push('ficha del animal');
-          if (progreso.adopcionActualizada) pasosCompletados.push('publicación en Adopciones');
-
-          const detalleBackend = errReal?.error?.detail || errReal?.error?.mensaje || errReal?.message || '';
-          const notaRecuperacion = pasosCompletados.length > 0
-            ? ` Los cambios ya guardados (${pasosCompletados.join(', ')}) se conservaron; al reintentar se continuará solo con los pasos pendientes.`
-            : ' Ningún paso dependiente posterior fue ejecutado; puede reintentar.';
-
-          this.cdr.detectChanges();
-          Swal.fire({
-            icon: 'error',
-            title: 'No fue posible completar el envío a Adopción',
-            text: `Falló la operación de ${pasoFallido}.${detalleBackend ? ' ' + detalleBackend : ''}${notaRecuperacion}`,
-            confirmButtonText: 'Aceptar'
+          this.mapaCatalogoAdopciones.set(idAnim, {
+            publicacion_id: respuestaPublicacion?.publicacion_id ?? null,
+            puede_retirar: true
           });
         }
-      });
-    }).catch(() => {
-      liberarReserva();
+
+        this.aplicarFiltros(false);
+        this.cdr.detectChanges();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Alta médica y envío a Adopción',
+          text: `${historia.animal_nombre} ya está disponible en Adopciones y su historia clínica (${historia.numero_historia}) quedó guardada en el apartado normal.`,
+          confirmButtonText: 'Ver en Historias Normales'
+        }).then(() => {
+          this.cambiarVistaHospitalizados(false);
+        });
+      },
+      error: (errEnvuelto: any) => {
+        const pasoFallido = errEnvuelto?.paso || 'proceso de envío a adopción';
+        const errReal = errEnvuelto?.original ?? errEnvuelto;
+        console.error(`Error en ${pasoFallido}:`, errReal);
+
+        this.historiaParaPublicar = null;
+        this.datosModalPublicar = null;
+
+        const pasosCompletados: string[] = [];
+        if (progreso.historiaActualizada) pasosCompletados.push('historia clínica');
+        if (progreso.consultasActualizadas) pasosCompletados.push('consultas hospitalarias');
+        if (progreso.adopcionActualizada) pasosCompletados.push('publicación en Adopciones');
+
+        const detalleBackend = errReal?.error?.mensaje || errReal?.error?.detail || errReal?.message || '';
+        const notaRecuperacion = pasosCompletados.length > 0
+          ? ` Los cambios ya guardados (${pasosCompletados.join(', ')}) se conservaron; al reintentar se continuará solo con los pasos pendientes.`
+          : ' Ningún paso dependiente posterior fue ejecutado; puede reintentar.';
+
+        this.cdr.detectChanges();
+        Swal.fire({
+          icon: 'error',
+          title: 'No fue posible completar el envío a Adopción',
+          text: `Falló la operación de ${pasoFallido}.${detalleBackend ? ' ' + detalleBackend : ''}${notaRecuperacion}`,
+          confirmButtonText: 'Aceptar'
+        });
+      }
     });
   }
 

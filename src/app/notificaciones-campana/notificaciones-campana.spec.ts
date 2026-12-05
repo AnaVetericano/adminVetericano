@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { EstadoConexionRealtime, NotificacionItem } from '../models/notificaciones';
 import { NotificacionesRealtimeService } from '../services/notificaciones-realtime.service';
 import { NotificacionesCampanaComponent } from './notificaciones-campana';
@@ -67,7 +68,10 @@ describe('NotificacionesCampanaComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [NotificacionesCampanaComponent],
-      providers: [{ provide: NotificacionesRealtimeService, useValue: realtimeMock }]
+      providers: [
+        provideRouter([]),
+        { provide: NotificacionesRealtimeService, useValue: realtimeMock }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(NotificacionesCampanaComponent);
@@ -117,5 +121,40 @@ describe('NotificacionesCampanaComponent', () => {
 
     expect(marcarTodasSpy).toHaveBeenCalledTimes(1);
     expect(fixture.debugElement.query(By.css('[data-testid="notificaciones-contador"]'))).toBeNull();
+  });
+
+  it('al hacer clic en una notificación adopcion.solicitud_recibida con id_publicacion, la marca leída, cierra el panel y navega al detalle', () => {
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    notificacionesSig.set([
+      {
+        clave: 'sis-99',
+        origen: 'sistema',
+        id_notificacion: 99,
+        event_type: 'adopcion.solicitud_recibida',
+        modulo: 'adopciones',
+        tipo: 'SOLICITUD_ADOPCION',
+        titulo: 'Nueva solicitud de adopción',
+        mensaje: 'Ana quiere adoptar a Luna',
+        prioridad: null,
+        leida: false,
+        fecha_creacion: new Date().toISOString(),
+        fecha_lectura: null,
+        referencia: { id_publicacion: 42 }
+      }
+    ]);
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('[data-testid="btn-notificaciones-campana"]')).nativeElement.click();
+    fixture.detectChanges();
+
+    const itemEl = fixture.debugElement.query(By.css('[data-testid="notificacion-item"]'));
+    itemEl.nativeElement.click();
+    fixture.detectChanges();
+
+    expect(marcarLeidaSpy).toHaveBeenCalledWith('sis-99');
+    expect(component.abierto()).toBe(false);
+    expect(navSpy).toHaveBeenCalledWith(['/inicio-admin/adopciones/publicaciones', 42]);
   });
 });
