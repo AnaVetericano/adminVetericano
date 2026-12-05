@@ -33,6 +33,7 @@ export const environment = {
   apiUrlMedicamentosCatalogo: `${BACKEND_CLOUD_URL}/api/medicamentos-catalogo/`,
   apiUrlSedes: `${BACKEND_CLOUD_URL}/api/sedes/`,
   apiUrlSuperAdmin: `${BACKEND_CLOUD_URL}/api/super-administrador/`,
+  apiUrlAnalitica: `${BACKEND_CLOUD_URL}/api/dashboard/analitica/`,
 
   // Sistema de notificaciones en tiempo real (WebSockets + REST central).
   // El ws debe ser el del MISMO backend que BACKEND_CLOUD_URL (misma SECRET_KEY); si no, rechaza el JWT con 4001.
