@@ -29,6 +29,7 @@ export const environment = {
   apiUrlMedicamentosCatalogo: `${BACKEND_TRIAJE_LOCAL_URL}/api/medicamentos-catalogo/`,
   apiUrlSedes: `${BACKEND_TRIAJE_LOCAL_URL}/api/sedes/`,
   apiUrlSuperAdmin: `${BACKEND_TRIAJE_LOCAL_URL}/api/super-administrador/`,
+  apiUrlAnalitica: `${BACKEND_TRIAJE_LOCAL_URL}/api/dashboard/analitica/`,
 
   notificacionesHabilitadas: true,
   wsHabilitado: false,
