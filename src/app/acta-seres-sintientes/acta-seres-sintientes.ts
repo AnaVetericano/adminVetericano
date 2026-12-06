@@ -21,6 +21,7 @@ import Swal from 'sweetalert2';
 import { environment } from '../../environments/environment';
 import { PageTitleComponent } from '../page-title/page-title';
 import { PaginadorComponent, PaginarPipe, TAMANO_PAGINA_PREDETERMINADO } from '../paginador/paginador';
+import { reducirImagen } from '../utils/reducir-imagen';
 
 
 @Component({
@@ -3935,15 +3936,24 @@ export class ActaSeresSintientes implements OnInit {
     this.cdr.detectChanges();
   }
 
-  onFotoNuevoPacienteSeleccionada(event: any): void {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.nuevoPacienteModal.fotoUrl = reader.result as string;
-        this.cdr.detectChanges();
-      };
-      reader.readAsDataURL(file);
+  async onFotoNuevoPacienteSeleccionada(event: any): Promise<void> {
+    const input = event?.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+    try {
+      this.nuevoPacienteModal.fotoUrl = await reducirImagen(file);
+      this.cdr.detectChanges();
+    } catch (err: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No fue posible cargar la imagen',
+        text: err?.message || 'No se pudo leer la imagen.',
+        confirmButtonText: 'Aceptar'
+      });
+    } finally {
+      if (input) {
+        input.value = '';
+      }
     }
   }
 
