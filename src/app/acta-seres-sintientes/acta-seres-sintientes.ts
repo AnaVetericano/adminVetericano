@@ -2757,6 +2757,11 @@ export class ActaSeresSintientes implements OnInit {
   // Modal para Registro Rápido de Pacientes (CBA)
   modalRegistrarPacienteAbierto: boolean = false;
   guardandoNuevoPacienteModal: boolean = false;
+  arrastrandoFotoPaciente: boolean = false;
+  cargandoFotoPaciente: boolean = false;
+  mostrarUrlFotoPaciente: boolean = false;
+  errorUrlFotoPaciente: string = '';
+  errorCargaFotoPaciente: boolean = false;
   nuevoPacienteModal = {
     tutorDocumento: '2222222222',
     tutorNombre: 'CBA - Albergue Municipal Popayán',
@@ -3926,6 +3931,11 @@ export class ActaSeresSintientes implements OnInit {
       funcionarioRecibeCBA: '',
       motivoIngresoCBA: ''
     };
+    this.arrastrandoFotoPaciente = false;
+    this.cargandoFotoPaciente = false;
+    this.mostrarUrlFotoPaciente = false;
+    this.errorUrlFotoPaciente = '';
+    this.errorCargaFotoPaciente = false;
     this.modalRegistrarPacienteAbierto = true;
     this.cdr.detectChanges();
   }
@@ -3933,15 +3943,23 @@ export class ActaSeresSintientes implements OnInit {
   cerrarModalRegistrarPaciente(): void {
     this.modalRegistrarPacienteAbierto = false;
     this.guardandoNuevoPacienteModal = false;
+    this.arrastrandoFotoPaciente = false;
+    this.cargandoFotoPaciente = false;
+    this.mostrarUrlFotoPaciente = false;
+    this.errorUrlFotoPaciente = '';
+    this.errorCargaFotoPaciente = false;
     this.cdr.detectChanges();
   }
 
-  async onFotoNuevoPacienteSeleccionada(event: any): Promise<void> {
-    const input = event?.target as HTMLInputElement | null;
-    const file = input?.files?.[0];
+  async cargarFotoNuevoPaciente(file: File): Promise<void> {
     if (!file) return;
+    this.cargandoFotoPaciente = true;
+    this.errorUrlFotoPaciente = '';
+    this.errorCargaFotoPaciente = false;
+    this.cdr.detectChanges();
     try {
       this.nuevoPacienteModal.fotoUrl = await reducirImagen(file);
+      this.mostrarUrlFotoPaciente = false;
       this.cdr.detectChanges();
     } catch (err: any) {
       Swal.fire({
@@ -3951,10 +3969,86 @@ export class ActaSeresSintientes implements OnInit {
         confirmButtonText: 'Aceptar'
       });
     } finally {
+      this.cargandoFotoPaciente = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async onFotoNuevoPacienteSeleccionada(event: any): Promise<void> {
+    const input = event?.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    try {
+      if (file) {
+        await this.cargarFotoNuevoPaciente(file);
+      }
+    } finally {
       if (input) {
         input.value = '';
       }
     }
+  }
+
+  onDragOverFotoNuevoPaciente(event: DragEvent): void {
+    event?.preventDefault?.();
+    this.arrastrandoFotoPaciente = true;
+  }
+
+  onDragLeaveFotoNuevoPaciente(event: DragEvent): void {
+    event?.preventDefault?.();
+    this.arrastrandoFotoPaciente = false;
+  }
+
+  async onDropFotoNuevoPaciente(event: DragEvent): Promise<void> {
+    event?.preventDefault?.();
+    this.arrastrandoFotoPaciente = false;
+    const file = event?.dataTransfer?.files?.[0];
+    if (!file) return;
+    await this.cargarFotoNuevoPaciente(file);
+  }
+
+  toggleUrlFotoNuevoPaciente(): void {
+    if (this.nuevoPacienteModal.fotoUrl?.startsWith('data:')) {
+      this.mostrarUrlFotoPaciente = false;
+      return;
+    }
+    this.mostrarUrlFotoPaciente = !this.mostrarUrlFotoPaciente;
+    if (!this.mostrarUrlFotoPaciente) {
+      this.errorUrlFotoPaciente = '';
+    }
+  }
+
+  validarUrlFotoNuevoPaciente(): void {
+    const valor = String(this.nuevoPacienteModal.fotoUrl ?? '').trim();
+    if (!valor) {
+      this.nuevoPacienteModal.fotoUrl = '';
+      this.errorUrlFotoPaciente = '';
+      return;
+    }
+    const valorLower = valor.toLowerCase();
+    if (!valorLower.startsWith('http://') && !valorLower.startsWith('https://')) {
+      this.nuevoPacienteModal.fotoUrl = '';
+      this.errorUrlFotoPaciente = 'Pega un enlace que empiece por https://';
+      this.cdr.detectChanges();
+      return;
+    }
+    this.nuevoPacienteModal.fotoUrl = valor;
+    this.errorUrlFotoPaciente = '';
+    this.errorCargaFotoPaciente = false;
+    this.mostrarUrlFotoPaciente = false;
+    this.cdr.detectChanges();
+  }
+
+  quitarFotoNuevoPaciente(): void {
+    this.nuevoPacienteModal.fotoUrl = '';
+    this.errorCargaFotoPaciente = false;
+    this.errorUrlFotoPaciente = '';
+    this.mostrarUrlFotoPaciente = false;
+    this.cdr.detectChanges();
+  }
+
+  onErrorPreviewFotoNuevoPaciente(): void {
+    this.errorCargaFotoPaciente = true;
+    this.cdr.detectChanges();
   }
 
   guardarNuevoPacienteDesdeModal(): void {
