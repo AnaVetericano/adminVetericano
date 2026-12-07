@@ -12,7 +12,6 @@ import { AlertaDuplicadoComparacionComponent } from '../peticion/alerta-duplicad
 import {
   AlertaDuplicadoDetalle,
   AlertaDuplicadoResumen,
-  ListadoAlertasDuplicadosResponse,
   ResolverAlertaDuplicadoResponse
 } from '../models/duplicados.model';
 import { AlertasDuplicadosService } from '../services/alertas-duplicados.service';
@@ -303,136 +302,54 @@ describe('Integración Etapa 5: Dashboard Jurídico + Alertas de Duplicados', ()
     }
   });
 
-  it('debe mostrar tarjeta PENDIENTE, resumen CONFIRMADO/DESCARTADO, lista compacta más reciente y reaccionar al resolver (rol 2)', () => {
-    const alertas: AlertaDuplicadoResumen[] = [
-      crearAlertaMock({ id_alerta: 1, peticion_menor_id: 101, peticion_mayor_id: 102, fecha_creacion: '2026-11-14T01:00:00Z' }),
-      crearAlertaMock({ id_alerta: 2, peticion_menor_id: 103, peticion_mayor_id: 104, fecha_creacion: '2026-11-14T02:00:00Z' }),
-      crearAlertaMock({ id_alerta: 3, peticion_menor_id: 105, peticion_mayor_id: 106, fecha_creacion: '2026-11-14T03:00:00Z' }),
-      crearAlertaMock({ id_alerta: 4, peticion_menor_id: 107, peticion_mayor_id: 108, fecha_creacion: '2026-11-14T04:00:00Z' }),
-      crearAlertaMock({ id_alerta: 5, peticion_menor_id: 109, peticion_mayor_id: 110, fecha_creacion: '2026-11-14T05:00:00Z' }),
-      crearAlertaMock({ id_alerta: 6, peticion_menor_id: 111, peticion_mayor_id: 112, fecha_creacion: '2026-11-14T09:30:00Z' }),
-      crearAlertaMock({
-        id_alerta: 7,
-        estado_revision: 'CONFIRMADO',
-        peticion_menor_id: 113,
-        peticion_mayor_id: 114,
-        peticion_principal_id: 113,
-        fecha_creacion: '2026-11-14T10:00:00Z'
-      })
-    ];
+  it('no debe renderizar tarjetas ni lista de duplicados en Dashboard Jurídico ni consultar /duplicados/alertas/ (roles 1 y 2)', () => {
+    // 1. Jurídico (rol 2)
+    const fixtureJuridico = TestBed.createComponent(DashboardJuridicoComponent);
+    fixtureJuridico.detectChanges();
 
-    const fixture = TestBed.createComponent(DashboardJuridicoComponent);
-    fixture.detectChanges();
+    httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
 
-    const req = httpMock.expectOne(
-      (r) =>
-        r.method === 'GET' &&
-        r.url === `${basePeticionesUrl}/duplicados/alertas/` &&
-        r.params.get('page_size') === '100'
-    );
-    const resp: ListadoAlertasDuplicadosResponse = {
-      count: alertas.length,
-      next: null,
-      previous: null,
-      page: 1,
-      page_size: 100,
-      total_pages: 1,
-      resumen: { PENDIENTE: 6, CONFIRMADO: 1, DESCARTADO: 2, total: 9 },
-      results: alertas
-    };
-    req.flush(resp);
-    fixture.detectChanges();
-
-    // Métricas jurídicas actuales intactas
-    const pageText = fixture.nativeElement.textContent as string;
+    const pageText = fixtureJuridico.nativeElement.textContent as string;
     expect(pageText).toContain('Flujo de Peticiones');
     expect(pageText).toContain('12');
     expect(pageText).toContain('Dra. Laura Gómez');
     expect(pageText).toContain('Atención Urgente');
 
-    // Tarjeta PENDIENTE y resumen CONFIRMADO / DESCARTADO
-    const cardPend = fixture.debugElement.query(By.css('[data-testid="tarjeta-duplicados-pendientes"]'));
-    const cardConf = fixture.debugElement.query(By.css('[data-testid="resumen-duplicados-confirmados"]'));
-    const cardDesc = fixture.debugElement.query(By.css('[data-testid="resumen-duplicados-descartados"]'));
-    expect(cardPend.nativeElement.textContent).toContain('6');
-    expect(cardConf.nativeElement.textContent).toContain('1');
-    expect(cardDesc.nativeElement.textContent).toContain('2');
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="dashboard-juridico-duplicados"]'))).toBeNull();
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="tarjeta-duplicados-pendientes"]'))).toBeNull();
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="resumen-duplicados-confirmados"]'))).toBeNull();
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="resumen-duplicados-descartados"]'))).toBeNull();
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="lista-alertas-duplicados-recientes"]'))).toBeNull();
+    expect(fixtureJuridico.debugElement.query(By.css('[data-testid="btn-ver-todas-alertas-duplicados"]'))).toBeNull();
+    fixtureJuridico.destroy();
 
-    // Lista compacta: máximo 5 pendientes más recientes, ordenadas por fecha descendente (#6 primero, #1 excluida)
-    const items = fixture.debugElement.queryAll(By.css('[data-testid="lista-alertas-duplicados-recientes"] button'));
-    expect(items.length).toBe(5);
-    expect(items[0].nativeElement.textContent).toContain('Alerta #6');
-    expect(items[0].nativeElement.textContent).toContain('RAD-PET-111');
-    expect(items[4].nativeElement.textContent).toContain('Alerta #2');
-    expect(pageText).not.toContain('Alerta #7');
-
-    // Actualización reactiva al resolver alerta #6 mediante AlertasDuplicadosService
-    const service = TestBed.inject(AlertasDuplicadosService);
-    const alerta6Actualizada = { ...alertas[5], estado_revision: 'DESCARTADO' as const };
-    let completado = false;
-    service.resolverAlerta(6, { estado_revision: 'DESCARTADO' }).subscribe(() => {
-      completado = true;
-    });
-
-    const reqResolver = httpMock.expectOne(
-      (r) => r.method === 'POST' && r.url === `${basePeticionesUrl}/duplicados/alertas/6/resolver/`
-    );
-    const resolverResp: ResolverAlertaDuplicadoResponse = {
-      mensaje: 'Alerta descartada.',
-      cambiada: true,
-      estado_anterior: 'PENDIENTE',
-      estado_nuevo: 'DESCARTADO',
-      alerta: crearDetalleMock(alerta6Actualizada)
-    };
-    reqResolver.flush(resolverResp);
-    expect(completado).toBe(true);
-
-    fixture.detectChanges();
-    expect(cardPend.nativeElement.textContent).toContain('5');
-    expect(cardDesc.nativeElement.textContent).toContain('3');
-    const itemsDespues = fixture.debugElement.queryAll(By.css('[data-testid="lista-alertas-duplicados-recientes"] button'));
-    expect(itemsDespues[0].nativeElement.textContent).toContain('Alerta #5');
+    // 2. Administrador (rol 1)
+    configurarToken({ autenticado: true, id_rol: 1, rol: 'Administrador' });
+    const fixtureAdmin = TestBed.createComponent(DashboardJuridicoComponent);
+    fixtureAdmin.detectChanges();
+    httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
+    expect(fixtureAdmin.debugElement.query(By.css('[data-testid="dashboard-juridico-duplicados"]'))).toBeNull();
+    fixtureAdmin.destroy();
   });
 
-  it('debe navegar a /inicio-admin/peticion?vista=duplicados y abrir comparación directa con queryParams', async () => {
+  it('debe mantener navegación hacia Peticiones y gestionar duplicados con comparador desde ?vista=duplicados&alerta=42 (rol 2)', async () => {
     const alerta42 = crearAlertaMock({ id_alerta: 42, peticion_menor_id: 201, peticion_mayor_id: 202 });
     const fixture = TestBed.createComponent(DashboardJuridicoComponent);
     fixture.detectChanges();
 
-    httpMock
-      .expectOne((r) => r.method === 'GET' && r.url === `${basePeticionesUrl}/duplicados/alertas/`)
-      .flush({
-        count: 1,
-        page: 1,
-        page_size: 100,
-        total_pages: 1,
-        resumen: { PENDIENTE: 1, CONFIRMADO: 0, DESCARTADO: 0, total: 1 },
-        results: [alerta42]
-      });
-    fixture.detectChanges();
+    httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-ver-todas-alertas-duplicados"]'))).toBeNull();
 
-    // 1. Botón "Ver todas las alertas"
+    // El botón rápido de urgencias sigue navegando al módulo Peticiones
     const navSpy = vi.spyOn(router, 'navigate');
-    const btnVerTodas = fixture.debugElement.query(By.css('[data-testid="btn-ver-todas-alertas-duplicados"]'));
-    expect(btnVerTodas).toBeTruthy();
-    expect(btnVerTodas.nativeElement.textContent).toContain('Ver todas las alertas');
-    btnVerTodas.nativeElement.click();
+    fixture.componentInstance.irAGestionPeticiones();
     await navSpy.mock.results[0]?.value;
-
     expect(navSpy).toHaveBeenCalledWith(['/inicio-admin/peticion'], {
-      queryParams: { vista: 'duplicados' }
+      queryParams: { tab: 'peticiones' }
     });
-    expect(router.url).toBe('/inicio-admin/peticion?vista=duplicados');
+    expect(router.url).toBe('/inicio-admin/peticion?tab=peticiones');
 
-    // 2. Clic en tarjeta de alerta #42 navega con ?vista=duplicados&alerta=42
-    fixture.debugElement.query(By.css('[data-testid="alerta-reciente-42"]')).nativeElement.click();
-    await navSpy.mock.results[1]?.value;
-    expect(navSpy).toHaveBeenCalledWith(['/inicio-admin/peticion'], {
-      queryParams: { vista: 'duplicados', alerta: 42 }
-    });
-    expect(router.url).toBe('/inicio-admin/peticion?vista=duplicados&alerta=42');
-
-    // 3. Verificación end-to-end de apertura del comparador al navegar a Peticion con ?vista=duplicados&alerta=42
+    // La gestión completa de duplicados (bandeja, comparador y resolución) funciona en Peticiones
     await router.navigateByUrl('/inicio-admin/peticion?vista=duplicados&alerta=42');
     const peticionFixture = TestBed.createComponent(Peticion);
     peticionFixture.detectChanges();
@@ -444,7 +361,7 @@ describe('Integración Etapa 5: Dashboard Jurídico + Alertas de Duplicados', ()
       r.flush({
         count: 1,
         page: 1,
-        page_size: 100,
+        page_size: r.request.params.get('page_size') === '100' ? 100 : 10,
         total_pages: 1,
         resumen: { PENDIENTE: 1, CONFIRMADO: 0, DESCARTADO: 0, total: 1 },
         results: [alerta42]
@@ -458,54 +375,59 @@ describe('Integración Etapa 5: Dashboard Jurídico + Alertas de Duplicados', ()
     expect(peticionFixture.componentInstance.vistaModulo).toBe('duplicados');
     expect(peticionFixture.componentInstance.alertaComparacionId).toBe(42);
     expect(peticionFixture.debugElement.query(By.directive(AlertaDuplicadoComparacionComponent))).toBeTruthy();
+
+    // Resolver alerta #42 mediante AlertasDuplicadosService actualiza el resumen reactivo para Peticiones/sidebar
+    const service = TestBed.inject(AlertasDuplicadosService);
+    const alerta42Resuelta = { ...alerta42, estado_revision: 'DESCARTADO' as const };
+    let completado = false;
+    service.resolverAlerta(42, { estado_revision: 'DESCARTADO' }).subscribe(() => {
+      completado = true;
+    });
+    const resolverResp: ResolverAlertaDuplicadoResponse = {
+      mensaje: 'Alerta descartada.',
+      cambiada: true,
+      estado_anterior: 'PENDIENTE',
+      estado_nuevo: 'DESCARTADO',
+      alerta: crearDetalleMock(alerta42Resuelta)
+    };
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url === `${basePeticionesUrl}/duplicados/alertas/42/resolver/`)
+      .flush(resolverResp);
+    expect(completado).toBe(true);
+    expect(service.totalPendientes()).toBe(0);
+    expect(service.resumen().DESCARTADO).toBe(1);
   });
 
-  it('debe manejar carga, error aislado y estado sin alertas sin afectar los indicadores jurídicos', () => {
+  it('debe manejar carga y error de métricas del Dashboard Jurídico sin peticiones pendientes ni UI de duplicados', () => {
+    dashboardServiceMock.obtenerDatosDashboard.mockReturnValueOnce(
+      throwError(() => new Error('Backend métricas caído'))
+    );
+
     const fixture = TestBed.createComponent(DashboardJuridicoComponent);
     fixture.detectChanges();
 
-    // Estado de carga activo mientras las métricas jurídicas ya están visibles
-    expect(fixture.debugElement.query(By.css('[data-testid="cargando-duplicados-dashboard"]'))).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Flujo de Peticiones');
-    expect(fixture.nativeElement.textContent).toContain('12');
-
-    const reqFail = httpMock.expectOne((r) => r.method === 'GET' && r.url === `${basePeticionesUrl}/duplicados/alertas/`);
-    reqFail.flush({ detail: 'Error temporal en duplicados' }, { status: 500, statusText: 'Server Error' });
-    fixture.detectChanges();
-
-    // Error localizado solo en duplicados; dashboard principal sigue sin errorCarga
-    expect(fixture.componentInstance.errorCarga).toBe('');
-    expect(fixture.debugElement.query(By.css('[data-testid="error-duplicados-dashboard"]'))).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Error temporal en duplicados');
+    httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
+    expect(fixture.componentInstance.errorCarga).toContain('No se pudieron sincronizar');
+    expect(fixture.debugElement.query(By.css('[data-testid="cargando-duplicados-dashboard"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="error-duplicados-dashboard"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="sin-alertas-duplicados-dashboard"]'))).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Atención Urgente');
 
-    // Reintentar devuelve 0 pendientes
-    const btnReintentar = fixture.debugElement.query(
-      By.css('[data-testid="error-duplicados-dashboard"] button')
-    );
-    btnReintentar.nativeElement.click();
+    // Reintentar sincroniza métricas sin consultar duplicados
+    const btnReintentar = fixture.debugElement
+      .queryAll(By.css('button'))
+      .find((b) => (b.nativeElement.textContent as string).includes('Reintentar'));
+    expect(btnReintentar).toBeTruthy();
+    btnReintentar!.nativeElement.click();
     fixture.detectChanges();
 
-    httpMock
-      .expectOne((r) => r.method === 'GET' && r.url === `${basePeticionesUrl}/duplicados/alertas/`)
-      .flush({
-        count: 0,
-        page: 1,
-        page_size: 100,
-        total_pages: 1,
-        resumen: { PENDIENTE: 0, CONFIRMADO: 1, DESCARTADO: 2, total: 3 },
-        results: []
-      });
-    fixture.detectChanges();
-
-    expect(fixture.debugElement.query(By.css('[data-testid="error-duplicados-dashboard"]'))).toBeNull();
-    expect(fixture.debugElement.query(By.css('[data-testid="sin-alertas-duplicados-dashboard"]'))).toBeTruthy();
-    expect(fixture.debugElement.query(By.css('[data-testid="tarjeta-duplicados-pendientes"]')).nativeElement.textContent).toContain('0');
-    expect(fixture.debugElement.query(By.css('[data-testid="resumen-duplicados-confirmados"]')).nativeElement.textContent).toContain('1');
-    expect(fixture.debugElement.query(By.css('[data-testid="btn-ver-todas-alertas-duplicados"]'))).toBeTruthy();
+    httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
+    expect(fixture.componentInstance.errorCarga).toBe('');
+    expect(fixture.nativeElement.textContent).toContain('Flujo de Peticiones');
+    expect(fixture.nativeElement.textContent).toContain('12');
   });
 
-  it('debe ocultar sección y omitir HTTP en roles 3 y 5, y reutilizar índice cacheado sin llamadas duplicadas', () => {
+  it('debe omitir HTTP y sección de duplicados en Dashboard Jurídico para todos los roles (1, 2, 3, 5) sin afectar caché compartida de Peticiones', () => {
     // 1. Veterinario (rol 3)
     configurarToken({ autenticado: true, id_rol: 3, rol: 'Veterinario' });
     const fixtureVet = TestBed.createComponent(DashboardJuridicoComponent);
@@ -522,7 +444,7 @@ describe('Integración Etapa 5: Dashboard Jurídico + Alertas de Duplicados', ()
     httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
     fixtureSuper.destroy();
 
-    // 3. Jurídico reutilizando caché precargada de AlertasDuplicadosService (0 llamadas nuevas al montar)
+    // 3. Jurídico (rol 2) con índice cacheado en AlertasDuplicadosService: montar Dashboard Jurídico no dispara HTTP ni altera el índice compartido
     configurarToken({ autenticado: true, id_rol: 2, rol: 'Jurídico' });
     const service = TestBed.inject(AlertasDuplicadosService);
     const alertaCache = crearAlertaMock({ id_alerta: 88, peticion_menor_id: 501, peticion_mayor_id: 502 });
@@ -538,18 +460,11 @@ describe('Integración Etapa 5: Dashboard Jurídico + Alertas de Duplicados', ()
         results: [alertaCache]
       });
 
-    const fixtureReuso = TestBed.createComponent(DashboardJuridicoComponent);
-    fixtureReuso.detectChanges();
+    const fixtureJur = TestBed.createComponent(DashboardJuridicoComponent);
+    fixtureJur.detectChanges();
     httpMock.expectNone((r) => r.url.toLowerCase().includes('duplicad'));
-    expect(fixtureReuso.debugElement.query(By.css('[data-testid="alerta-reciente-88"]'))).toBeTruthy();
-
-    // 4. Error en dashboardService principal NO impide renderizar la sección de duplicados
-    dashboardServiceMock.obtenerDatosDashboard.mockReturnValueOnce(
-      throwError(() => new Error('Backend métricas caído'))
-    );
-    fixtureReuso.componentInstance.cargarDatos(false);
-    fixtureReuso.detectChanges();
-    expect(fixtureReuso.componentInstance.errorCarga).toContain('No se pudieron sincronizar');
-    expect(fixtureReuso.debugElement.query(By.css('[data-testid="alerta-reciente-88"]'))).toBeTruthy();
+    expect(fixtureJur.debugElement.query(By.css('[data-testid="alerta-reciente-88"]'))).toBeNull();
+    expect(service.totalPendientes()).toBe(1);
+    expect(service.tienePosibleDuplicadoPendiente(501)).toBe(true);
   });
 });

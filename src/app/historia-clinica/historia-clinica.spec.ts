@@ -10,22 +10,46 @@ import { HistoriaClinica2Component } from './historia-clinica';
 import { VeterinaryInventoryService, ResultadoConsumoKit } from '../services/veterinary-inventory.service';
 import { HistoriaClinicaService } from '../services/historia-clinica.service';
 
+function drenarCargasIniciales(http: HttpTestingController): void {
+  let pendientes = http.match((r) => r.method === 'GET');
+  while (pendientes.length > 0) {
+    for (const req of pendientes) {
+      req.flush([]);
+    }
+    pendientes = http.match((r) => r.method === 'GET');
+  }
+}
+
 describe('HistoriaClinica2Component', () => {
   let component: HistoriaClinica2Component;
   let fixture: ComponentFixture<HistoriaClinica2Component>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HistoriaClinica2Component],
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([])
       ]
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(HistoriaClinica2Component);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    drenarCargasIniciales(httpMock);
     await fixture.whenStable();
+    drenarCargasIniciales(httpMock);
+  });
+
+  afterEach(() => {
+    try {
+      httpMock.verify();
+    } finally {
+      TestBed.resetTestingModule();
+    }
   });
 
   it('should create', () => {

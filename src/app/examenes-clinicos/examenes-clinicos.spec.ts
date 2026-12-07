@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { ExamenesClinicos } from './examenes-clinicos';
 import { ExamenesClinicosService, CATALOGO_CANONICO_EXAMENES } from '../services/examenes-clinicos.service';
 import { AuthService } from '../services/auth';
@@ -11,6 +11,13 @@ describe('ExamenesClinicos', () => {
   let component: ExamenesClinicos;
   let fixture: ComponentFixture<ExamenesClinicos>;
   let authService: AuthService;
+  let httpMock: HttpTestingController;
+
+  const responderCargaInicial = () => {
+    for (const req of httpMock.match((r) => r.method === 'GET' && r.url.includes('/examenes'))) {
+      req.flush([]);
+    }
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -23,10 +30,23 @@ describe('ExamenesClinicos', () => {
     })
     .compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
     fixture = TestBed.createComponent(ExamenesClinicos);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    responderCargaInicial();
     await fixture.whenStable();
+    responderCargaInicial();
+  });
+
+  afterEach(() => {
+    try {
+      httpMock.verify();
+    } finally {
+      vi.restoreAllMocks();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('should create', () => {
@@ -62,6 +82,7 @@ describe('ExamenesClinicos', () => {
     const spyAdmin = vi.spyOn(authService, 'isAdmin').mockReturnValue(false);
     const fixVet = TestBed.createComponent(ExamenesClinicos);
     fixVet.detectChanges();
+    responderCargaInicial();
     const textoVet = (fixVet.nativeElement as HTMLElement).textContent || '';
     expect(textoVet).not.toContain('Importar Excel');
     expect(textoVet).not.toContain('Crear Registro');
@@ -70,6 +91,7 @@ describe('ExamenesClinicos', () => {
     spyAdmin.mockReturnValue(true);
     const fixAdmin = TestBed.createComponent(ExamenesClinicos);
     fixAdmin.detectChanges();
+    responderCargaInicial();
     const textoAdmin = (fixAdmin.nativeElement as HTMLElement).textContent || '';
     expect(textoAdmin).toContain('Importar Excel');
     expect(textoAdmin).toContain('Crear Registro');

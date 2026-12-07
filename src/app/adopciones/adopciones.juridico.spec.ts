@@ -77,6 +77,7 @@ describe('Adopciones · solo lectura y botón Ver solicitudes', () => {
     expect(linkSolicitudes?.getAttribute('href')).toBe('/inicio-admin/adopciones/publicaciones/31');
 
     http.expectNone(r => r.method !== 'GET');
+    http.verify();
   });
 
   it('el Administrador tampoco ve Agregar/Editar/Eliminar y sí ve Ver solicitudes', async () => {
@@ -91,5 +92,6 @@ describe('Adopciones · solo lectura y botón Ver solicitudes', () => {
     expect(texto).toContain('Ver solicitudes');
     expect(el.querySelector('[data-testid="badge-solicitudes-pendientes"]')?.textContent?.trim()).toBe('3');
     http.expectNone(r => r.method !== 'GET');
+    http.verify();
   });
 });
