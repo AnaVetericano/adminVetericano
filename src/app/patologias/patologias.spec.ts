@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 import { Patologias } from './patologias';
 import { AuthService } from '../services/auth';
@@ -10,18 +11,33 @@ describe('Patologias', () => {
   let component: Patologias;
   let fixture: ComponentFixture<Patologias>;
   let authService: AuthService;
+  let httpMock: HttpTestingController;
+
+  const responderCargaInicial = () => {
+    for (const req of httpMock.match((r) => r.method === 'GET' && r.url.includes('/patologias/'))) {
+      req.flush([]);
+    }
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Patologias],
-      providers: [provideHttpClient(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     })
     .compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
     fixture = TestBed.createComponent(Patologias);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    responderCargaInicial();
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    vi.restoreAllMocks();
   });
 
   it('should create', () => {
@@ -51,6 +67,7 @@ describe('Patologias', () => {
     const spyAdmin = vi.spyOn(authService, 'isAdmin').mockReturnValue(false);
     const fixVet = TestBed.createComponent(Patologias);
     fixVet.detectChanges();
+    responderCargaInicial();
     const textoVet = (fixVet.nativeElement as HTMLElement).textContent || '';
     expect(textoVet).not.toContain('Crear Patología');
     expect(textoVet).not.toContain('Importar Excel');
@@ -59,6 +76,7 @@ describe('Patologias', () => {
     spyAdmin.mockReturnValue(true);
     const fixAdmin = TestBed.createComponent(Patologias);
     fixAdmin.detectChanges();
+    responderCargaInicial();
     const textoAdmin = (fixAdmin.nativeElement as HTMLElement).textContent || '';
     expect(textoAdmin).toContain('Crear Patología');
     expect(textoAdmin).toContain('Importar Excel');

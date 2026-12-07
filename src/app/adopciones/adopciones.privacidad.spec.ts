@@ -56,5 +56,6 @@ describe('Adopciones · solo datos del backend (sin caché local)', () => {
     expect(luna!.descripcion).toBe('Juguetona y sociable');
     expect(componente.pets.find(p => p.nombre === 'FantasmaLocal')).toBeUndefined();
     expect(JSON.stringify(componente.pets)).not.toContain(NOTA_CLINICA);
+    http.verify();
   });
 });
