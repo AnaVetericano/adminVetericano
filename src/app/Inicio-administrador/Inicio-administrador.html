@@ -21,7 +21,7 @@
   >
 
     <!-- LOGO / MARCA INSTITUCIONAL -->
-    <div class="flex items-center gap-3.5 h-16 px-4 border-b border-white/10 whitespace-nowrap">
+    <div class="relative z-10 flex items-center gap-3.5 h-16 px-4 border-b border-white/10 whitespace-nowrap shadow-[0_4px_10px_-4px_rgba(0,0,0,0.45)]">
       <!-- Ícono del logo sin letras (el nombre aparece escrito al expandir la barra) -->
       <div class="w-11 h-11 shrink-0 flex items-center justify-center">
         <img
@@ -47,7 +47,7 @@
         <!-- 1. Dashboard Superadministrador -->
         <a
           routerLink="super-dashboard"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Dashboard Superadministrador"
@@ -61,7 +61,7 @@
         <!-- 2. Gestión de Administradores -->
         <a
           routerLink="administradores"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Gestión de Administradores"
@@ -75,7 +75,7 @@
         <!-- 3. Gestión de Sedes -->
         <a
           routerLink="sedes"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Gestión de Sedes"
@@ -89,7 +89,7 @@
         <!-- 4. Reportes Institucionales -->
         <a
           routerLink="reportes"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
           title="Reportes Institucionales"
@@ -101,11 +101,13 @@
         </a>
       } @else {
 
-      <!-- 1. DASHBOARD (Administrador) -->
+      <!-- Orden: Dashboard fijo arriba; luego grupos y apartados en orden alfabético -->
+
+      <!-- ADMINISTRADOR -->
       @if (authService.isAdmin()) {
         <a
           routerLink="/inicio-admin/graficas"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -114,13 +116,197 @@
           </svg>
           <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Dashboard</span>
         </a>
+
+        <!-- ANALÍTICA (Databricks SQL; respaldo Supabase) -->
+        <a
+          routerLink="analitica"
+          routerLinkActive="nav-activo text-white"
+          (click)="menuAbierto = false"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+          title="Analítica de datos"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Analítica</span>
+        </a>
+
+        <!-- GRUPO: CLÍNICA (se despliega; con la barra colapsada solo se ve el ícono) -->
+        <button
+          type="button"
+          (click)="alternarGrupo('clinica')"
+          [class.contiene]="grupoContieneRuta('clinica')"
+          [class.abierto]="grupoAbierto === 'clinica'"
+          [attr.aria-expanded]="grupoAbierto === 'clinica'"
+          class="nav-grupo w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap text-left"
+          title="Clínica"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8" />
+          </svg>
+          <span class="flex-1 text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Clínica</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition duration-200 nav-label" [class.rotate-90]="grupoAbierto === 'clinica'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+        <div class="nav-sub" [class.abierto]="grupoAbierto === 'clinica'">
+          <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
+            <a
+              routerLink="especies"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Especies</span>
+            </a>
+            <a
+              routerLink="examenes-clinicos"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Exámenes Clínicos</span>
+            </a>
+            <a
+              routerLink="listarmedicamentos"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Medicamentos</span>
+            </a>
+            <a
+              routerLink="patologias"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Patología</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- GRUPO: COMUNIDAD (se despliega; con la barra colapsada solo se ve el ícono) -->
+        <button
+          type="button"
+          (click)="alternarGrupo('comunidad')"
+          [class.contiene]="grupoContieneRuta('comunidad')"
+          [class.abierto]="grupoAbierto === 'comunidad'"
+          [attr.aria-expanded]="grupoAbierto === 'comunidad'"
+          class="nav-grupo w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap text-left"
+          title="Comunidad"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+          </svg>
+          <span class="flex-1 text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Comunidad</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition duration-200 nav-label" [class.rotate-90]="grupoAbierto === 'comunidad'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+        <div class="nav-sub" [class.abierto]="grupoAbierto === 'comunidad'">
+          <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
+            <a
+              routerLink="adopciones"
+              routerLinkActive="nav-activo text-white"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">
+                Adopciones
+              </span>
+            </a>
+            <a
+              routerLink="adopciones/publicaciones"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">
+                Publicaciones de adopción
+              </span>
+            </a>
+            <a
+              routerLink="eventos-voluntariado"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Jornadas</span>
+            </a>
+            <a
+              routerLink="voluntarios"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Voluntarios</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- GRUPO: INVENTARIO Y COMPRAS (se despliega; con la barra colapsada solo se ve el ícono) -->
+        <button
+          type="button"
+          (click)="alternarGrupo('inventario')"
+          [class.contiene]="grupoContieneRuta('inventario')"
+          [class.abierto]="grupoAbierto === 'inventario'"
+          [attr.aria-expanded]="grupoAbierto === 'inventario'"
+          class="nav-grupo w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap text-left"
+          title="Inventario y compras"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
+          <span class="flex-1 text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario y compras</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition duration-200 nav-label" [class.rotate-90]="grupoAbierto === 'inventario'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+        <div class="nav-sub" [class.abierto]="grupoAbierto === 'inventario'">
+          <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
+            <a
+              routerLink="compras"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Compras</span>
+            </a>
+            <a
+              routerLink="inventario"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario</span>
+            </a>
+            <a
+              routerLink="/inicio-admin/inventario-juridico"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario CBA</span>
+            </a>
+            <a
+              routerLink="proveedores"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Proveedores</span>
+            </a>
+          </div>
+        </div>
       }
 
-      <!-- DASHBOARD JURÍDICO (Solo Jurídico) -->
+      <!-- JURÍDICO (Adopciones en solo lectura) -->
       @if (authService.isJuridico()) {
         <a
           routerLink="/inicio-admin/dashboard-juridico"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -129,224 +315,11 @@
           </svg>
           <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Dashboard Jurídico</span>
         </a>
-      }
 
-      <!-- INVENTARIO CBA (Jurídico y Administrador) -->
-      @if (authService.isJuridico() || authService.isAdmin()) {
-        <a
-          routerLink="/inicio-admin/inventario-juridico"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario CBA</span>
-        </a>
-      }
-
-      <!-- DASHBOARD VETERINARIO (Solo Veterinario) -->
-      @if (authService.isVeterinario()) {
-        <a
-          routerLink="/inicio-admin/dashboard-veterinario"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">
-            Dashboard
-          </span>
-        </a>
-      }
-
-      <!-- 2. INVENTARIO VETERINARIO (Solo Veterinario) -->
-      @if (authService.isVeterinario()) {
-        <a
-          routerLink="inventario-veterinario"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario Veterinario</span>
-          <span class="hidden group-hover:inline-block w-2 h-2 rounded-full bg-[#F1C63C] ml-auto nav-label"></span>
-        </a>
-      }
-
-      <!-- 3. HISTORIA CLÍNICA OFICIAL (Solo Veterinario) -->
-      @if (authService.isVeterinario()) {
-        <a
-          routerLink="acta-seres-sintientes"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-          title="Historia Clínica Oficial (Consulta, Exámenes y Tratamientos)"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Historia Clínica</span>
-        </a>
-
-      }
-
-      <!-- 3. PATOLOGÍA (Solo Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="patologias"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10">
-              <path d="m16 5.5l4.5 7l-4.5 7H8l-4.5-7l4.5-7zm4.5 7h3m-23 0h3m12.5-7l2.5-3M8 5.5l-2.5-3m10.5 17l2.5 3M8 19.5l-2.5 3" />
-              <path d="m11.5 16.5l-1.5 1l-1.5-1V15l1.5-1l1.5 1zm4-4.5L13 13.5L10.5 12V9L13 7.5L15.5 9z" />
-            </g>
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Patología</span>
-        </a>
-      }
-
-      <!-- 4. EXÁMENES CLÍNICOS (Solo Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="examenes-clinicos"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Exámenes Clínicos</span>
-        </a>
-      }
-
-      <!-- 5. MEDICAMENTOS (Solo Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="listarmedicamentos"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m10.5 20.5 10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7Z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="m8.5 8.5 7 7" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Medicamentos</span>
-        </a>
-      }
-
-      <!-- 6. ESPECIES (Solo Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="especies"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 17.5c-1.5 0-3-.7-3-2 0-1.7 1.3-3 3-3s3 1.3 3 3c0 1.3-1.5 2-3 2z" />
-            <circle cx="6.5" cy="11.5" r="1.75" />
-            <circle cx="17.5" cy="11.5" r="1.75" />
-            <circle cx="9.5" cy="6.5" r="1.75" />
-            <circle cx="14.5" cy="6.5" r="1.75" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Especies</span>
-        </a>
-      }
-
-      <!-- 7. PETICIÓN (Compartido con Jurídico) -->
-      @if (authService.hasRole(['Administrador', 'Veterinario', 'Jurídico'])) {
-        <a
-          routerLink="/inicio-admin/peticion"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <div class="relative shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            @if (puedeVerAlertasDuplicados && totalAlertasDuplicadosPendientes > 0) {
-              <span
-                aria-hidden="true"
-                class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#F1C63C] ring-2 ring-[#170B3D] group-hover:opacity-0 transition-opacity duration-200"
-                [attr.title]="totalAlertasDuplicadosPendientes + ' alertas de duplicados pendientes'">
-              </span>
-            }
-          </div>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Peticiones</span>
-          @if (puedeVerAlertasDuplicados && totalAlertasDuplicadosPendientes > 0) {
-            <span
-              data-testid="sidebar-peticiones-duplicados-badge"
-              class="ml-auto px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F1C63C] text-[#170B3D] opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label"
-              [attr.title]="totalAlertasDuplicadosPendientes + ' alertas de duplicados pendientes'">
-              {{ totalAlertasDuplicadosPendientes }}
-            </span>
-          }
-        </a>
-      }
-
-      <!-- 8. USUARIOS (Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="usuarios-roles"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656-.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Usuarios</span>
-        </a>
-      }
-
-      <!-- 9. VOLUNTARIOS (Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="voluntarios"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Voluntarios</span>
-        </a>
-      }
-
-      <!-- 10. JORNADAS (Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="eventos-voluntariado"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Jornadas</span>
-        </a>
-      }
-
-      <!-- 11. ADOPCIONES (Administrador) -->
-      @if (authService.isAdmin()) {
         <a
           routerLink="adopciones"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLinkActive="nav-activo text-white"
+          [routerLinkActiveOptions]="{ exact: true }"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
@@ -376,50 +349,136 @@
             Adopciones
           </span>
         </a>
-      }
 
-      <!-- 12. PROVEEDORES (Administrador) -->
-      @if (authService.isAdmin()) {
         <a
-          routerLink="proveedores"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLink="adopciones/publicaciones"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
           </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Proveedores</span>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">
+            Publicaciones de adopción
+          </span>
         </a>
-      }
 
-      <!-- 13. COMPRAS (Administrador) -->
-      @if (authService.isAdmin()) {
         <a
-          routerLink="compras"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
-          (click)="menuAbierto = false"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-          </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Compras</span>
-        </a>
-      }
-
-      <!-- 14. INVENTARIO (Administrador) -->
-      @if (authService.isAdmin()) {
-        <a
-          routerLink="inventario"
-          routerLinkActive="bg-white/10 text-white shadow-[inset_3px_0_0_#F1C63C]"
+          routerLink="/inicio-admin/inventario-juridico"
+          routerLinkActive="nav-activo text-white"
           (click)="menuAbierto = false"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
-          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario</span>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario CBA</span>
+        </a>
+      }
+
+      <!-- VETERINARIO -->
+      @if (authService.isVeterinario()) {
+        <a
+          routerLink="/inicio-admin/dashboard-veterinario"
+          routerLinkActive="nav-activo text-white"
+          (click)="menuAbierto = false"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">
+            Dashboard
+          </span>
+        </a>
+
+        <!-- GRUPO: CLÍNICA (se despliega; con la barra colapsada solo se ve el ícono) -->
+        <button
+          type="button"
+          (click)="alternarGrupo('clinica')"
+          [class.contiene]="grupoContieneRuta('clinica')"
+          [class.abierto]="grupoAbierto === 'clinica'"
+          [attr.aria-expanded]="grupoAbierto === 'clinica'"
+          class="nav-grupo w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap text-left"
+          title="Clínica"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8" />
+          </svg>
+          <span class="flex-1 text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Clínica</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition duration-200 nav-label" [class.rotate-90]="grupoAbierto === 'clinica'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+        <div class="nav-sub" [class.abierto]="grupoAbierto === 'clinica'">
+          <div class="ml-[21px] pl-2.5 my-0.5 border-l border-white/[0.14] flex flex-col gap-0.5">
+            <a
+              routerLink="acta-seres-sintientes"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+              title="Historia Clínica Oficial (Consulta, Exámenes y Tratamientos)"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Historia Clínica</span>
+            </a>
+            <a
+              routerLink="inventario-veterinario"
+              routerLinkActive="nav-activo text-white"
+              (click)="menuAbierto = false"
+              class="flex items-center gap-3 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+            >
+              <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Inventario Veterinario</span>
+              <span class="hidden group-hover:inline-block w-2 h-2 rounded-full bg-[#F1C63C] ml-auto nav-label"></span>
+            </a>
+          </div>
+        </div>
+      }
+
+      <!-- PETICIONES (Administrador, Veterinario y Jurídico) -->
+      @if (authService.hasRole(['Administrador', 'Veterinario', 'Jurídico'])) {
+        <a
+          routerLink="/inicio-admin/peticion"
+          routerLinkActive="nav-activo text-white"
+          (click)="menuAbierto = false"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+        >
+          <div class="relative shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            @if (puedeVerAlertasDuplicados && totalAlertasDuplicadosPendientes > 0) {
+              <span
+                aria-hidden="true"
+                class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#F1C63C] ring-2 ring-[#170B3D] group-hover:opacity-0 transition-opacity duration-200"
+                [attr.title]="totalAlertasDuplicadosPendientes + ' alertas de duplicados pendientes'">
+              </span>
+            }
+          </div>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Peticiones</span>
+          @if (puedeVerAlertasDuplicados && totalAlertasDuplicadosPendientes > 0) {
+            <span
+              data-testid="sidebar-peticiones-duplicados-badge"
+              class="ml-auto px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F1C63C] text-[#170B3D] opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label"
+              [attr.title]="totalAlertasDuplicadosPendientes + ' alertas de duplicados pendientes'">
+              {{ totalAlertasDuplicadosPendientes }}
+            </span>
+          }
+        </a>
+      }
+
+      <!-- USUARIOS (Administrador) -->
+      @if (authService.isAdmin()) {
+        <a
+          routerLink="usuarios-roles"
+          routerLinkActive="nav-activo text-white"
+          (click)="menuAbierto = false"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer whitespace-nowrap group/item relative"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656-.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span class="text-[13px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 nav-label">Usuarios</span>
         </a>
       }
       }
@@ -427,7 +486,7 @@
     </nav>
 
     <!-- CERRAR SESIÓN -->
-    <div class="px-3 pb-3 pt-2 border-t border-white/10 whitespace-nowrap">
+    <div class="relative z-10 px-3 pb-3 pt-2 border-t border-white/10 whitespace-nowrap shadow-[0_-4px_10px_-4px_rgba(0,0,0,0.45)]">
       <a
         (click)="onLogout()"
         class="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-[13px] font-semibold text-white/60 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 group/logout"

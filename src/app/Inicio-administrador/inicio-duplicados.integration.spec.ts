@@ -358,7 +358,7 @@ describe('Integración Etapa 4: Sidebar, acceso global y reactividad de duplicad
     }
   });
 
-  it('debe mostrar contador reactivo en sidebar Peticiones, acceso global discreto y conservar alertas de inventario para Administrador (rol 1)', async () => {
+  it('debe mostrar contador reactivo en sidebar Peticiones, acceso global discreto y sin alertas de maletín para Administrador (rol 1)', async () => {
     await router.navigateByUrl('/inicio-admin/graficas');
     const fixture = TestBed.createComponent(InicioAdministradorComponent);
     fixture.detectChanges();
@@ -393,16 +393,12 @@ describe('Integración Etapa 4: Sidebar, acceso global y reactividad de duplicad
     // El acceso a duplicados ya no está en la barra superior: se consulta desde Peticiones
     expect(fixture.debugElement.query(By.css('[data-testid="acceso-global-duplicados"]'))).toBeNull();
 
-    // Alertas de inventario del maletín siguen independientes y operativas
-    expect(fixture.componentInstance.totalMedicamentosAlertas).toBe(1);
+    // Las alertas del maletín son solo del Veterinario (commit 8744827): el Administrador no las ve
+    expect(fixture.componentInstance.totalMedicamentosAlertas).toBe(0);
     const btnAlertasInv = fixture.debugElement
       .queryAll(By.css('header button'))
       .find((b) => (b.nativeElement.getAttribute('title') || '').includes('Maletín'));
-    expect(btnAlertasInv).toBeTruthy();
-    btnAlertasInv!.nativeElement.click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Alertas de Maletín');
-    expect(fixture.nativeElement.textContent.toLowerCase()).toContain('amoxicilina');
+    expect(btnAlertasInv).toBeUndefined();
   });
 
   it('debe abrir /inicio-admin/peticion?vista=duplicados reutilizando AlertasDuplicadosService y actualizar sidebar al resolver (rol 2)', async () => {

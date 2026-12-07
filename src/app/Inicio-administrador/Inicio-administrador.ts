@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { Router, RouterOutlet, RouterLinkActive, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet, RouterLinkActive, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AlertasDuplicadosService } from '../services/alertas-duplicados.service';
@@ -36,6 +36,42 @@ export class InicioAdministradorComponent implements OnInit, OnDestroy {
 
   private alertasMaletinSub: Subscription | null = null;
   private duplicadosIndiceSub: Subscription | null = null;
+  private navegacionSub: Subscription | null = null;
+
+  /**
+   * Grupos plegables de la barra lateral. Cada grupo lista las rutas de sus apartados
+   * (y sus pantallas hijas) para saber cuándo resaltarlo y abrirlo solo.
+   */
+  private readonly rutasPorGrupo: Record<string, string[]> = {
+    clinica: [
+      '/inicio-admin/especies',
+      '/inicio-admin/examenes-clinicos',
+      '/inicio-admin/listarmedicamentos',
+      '/inicio-admin/crear-medicamentos',
+      '/inicio-admin/patologias',
+      '/inicio-admin/acta-seres-sintientes',
+      '/inicio-admin/historias-clinicas',
+      '/inicio-admin/historia-clinica',
+      '/inicio-admin/historia-clinica2',
+      '/inicio-admin/inventario-veterinario',
+    ],
+    comunidad: [
+      '/inicio-admin/adopciones',
+      '/inicio-admin/adopciones/publicaciones',
+      '/inicio-admin/eventos-voluntariado',
+      '/inicio-admin/voluntarios',
+    ],
+    inventario: [
+      '/inicio-admin/compras',
+      '/inicio-admin/inventario',
+      '/inicio-admin/inventario-juridico',
+      '/inicio-admin/proveedores',
+    ],
+  };
+
+  /** Grupo desplegado en la barra lateral (solo uno a la vez). */
+  grupoAbierto: string | null = null;
+  private rutaActual = '';
 
   // Control para abrir y cerrar el menú en móviles
   menuAbierto: boolean = false; // UI: en móvil el menú inicia cerrado (en escritorio no aplica)
@@ -58,6 +94,13 @@ export class InicioAdministradorComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.notificacionesRealtime.iniciar();
 
+    this.actualizarRutaActual(this.router.url);
+    this.navegacionSub = this.router.events.subscribe(evento => {
+      if (evento instanceof NavigationEnd) {
+        this.actualizarRutaActual(evento.urlAfterRedirects);
+      }
+    });
+
     if (this.authService.isVeterinario()) {
       this.alertasMaletinSub = this.inventoryService.alertasMaletin$.subscribe(alertas => {
         this.medicamentosAlertas = alertas || [];
@@ -76,6 +119,34 @@ export class InicioAdministradorComponent implements OnInit, OnDestroy {
     this.notificacionesRealtime.detener();
     this.alertasMaletinSub?.unsubscribe();
     this.duplicadosIndiceSub?.unsubscribe();
+    this.navegacionSub?.unsubscribe();
+  }
+
+  /** Abre o cierra un grupo de la barra lateral; al abrir uno se cierra el anterior. */
+  alternarGrupo(grupo: string): void {
+    this.grupoAbierto = this.grupoAbierto === grupo ? null : grupo;
+  }
+
+  /** Indica si la pantalla actual pertenece al grupo (para resaltarlo en la barra). */
+  grupoContieneRuta(grupo: string): boolean {
+    return this.grupoDeRuta(this.rutaActual) === grupo;
+  }
+
+  private actualizarRutaActual(url: string): void {
+    this.rutaActual = (url || '').split(/[?#]/)[0];
+    const grupo = this.grupoDeRuta(this.rutaActual);
+    if (grupo) {
+      this.grupoAbierto = grupo;
+    }
+  }
+
+  private grupoDeRuta(ruta: string): string | null {
+    for (const [grupo, rutas] of Object.entries(this.rutasPorGrupo)) {
+      if (rutas.some(r => ruta === r || ruta.startsWith(r + '/'))) {
+        return grupo;
+      }
+    }
+    return null;
   }
 
   get puedeVerAlertasDuplicados(): boolean {

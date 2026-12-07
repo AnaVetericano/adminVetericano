@@ -33,6 +33,7 @@ export const environment = {
   apiUrlMedicamentosCatalogo: `${BACKEND_CLOUD_URL}/api/medicamentos-catalogo/`,
   apiUrlSedes: `${BACKEND_CLOUD_URL}/api/sedes/`,
   apiUrlSuperAdmin: `${BACKEND_CLOUD_URL}/api/super-administrador/`,
+  apiUrlAnalitica: `${BACKEND_CLOUD_URL}/api/dashboard/analitica/`,
 
   // Sistema de notificaciones en tiempo real (WebSockets + REST central)
   notificacionesHabilitadas: false,

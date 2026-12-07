@@ -460,7 +460,7 @@ thead th {
 .swal2-popup.swal2-icon-question { --mk: rgba(65, 65, 165, 0.20); }
 .swal2-popup.qa-destructivo      { --mk: #F5B7B1; }
 
-.swal2-container.swal2-backdrop-show {
+body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show:not(:has(> .swal2-toast)) {
   background: rgba(23, 11, 61, 0.32) !important;
 }
 
@@ -746,9 +746,19 @@ thead th {
   }
 }
 
-/* Toast (solo Sedes lo usa): versión compacta, sin franja */
+/* Toast: solo tarjeta flotante limpia, sin backdrop ni barra de scroll */
+body.swal2-toast-shown .swal2-container,
+.swal2-container:has(> .swal2-toast) {
+  background: transparent !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 16px !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
 .swal2-popup.swal2-toast {
   display: block !important;
+  pointer-events: auto !important;
   --qa-rail: 52px;
   --qa-logo: 26px;
   --qa-pad-y: 12px;
