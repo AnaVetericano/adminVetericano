@@ -18,16 +18,30 @@ export interface AnaliticaKpis {
   peticiones_pendientes: number;
   alertas_duplicados_pendientes?: number;
   tasa_resolucion_pct?: number;
+  peticiones_ventana?: number;
+  peticiones_vigentes_ventana?: number;
+  casos_atendidos_ventana?: number;
+  peticiones_pendientes_ventana?: number;
   total_atenciones: number;
   total_consultas_clinicas?: number;
   total_animales_activos: number;
   total_esterilizados?: number;
+  animales_filtrados?: number;
+  esterilizados_filtrados?: number;
+  disponibles_adopcion_filtrados?: number;
   publicaciones_adopcion_activas: number;
   solicitudes_adopcion_pendientes: number;
   sedes_activas: number;
   lotes_vencidos: number;
   lotes_proximos_vencer: number;
   stock_total_unidades?: number;
+  stock_bodega_unidades?: number;
+  stock_kit_unidades?: number;
+  total_insumos_monitoreados?: number;
+  insumos_agotados?: number;
+  insumos_en_alerta?: number;
+  consumo_total_periodo?: number;
+  rotacion_kit_periodo?: number;
 }
 
 export interface AnaliticaEstadoItem {
@@ -104,6 +118,20 @@ export interface ConsultaTendenciaItem {
   total_consultas: number;
 }
 
+export interface ConsultaEspecieItem {
+  especie: string;
+  total_consultas: number;
+  ingresos_cba: number;
+  animales_unicos: number;
+}
+
+export interface InventarioMovimientosResumen {
+  consumo_clinica: number;
+  retiro_gestor: number;
+  asignado_kit: number;
+  comprado: number;
+}
+
 export interface CapacidadClinicaProyeccion {
   tasa_resolucion_vigente_pct: number;
   horas_promedio_asignacion: number | null;
@@ -116,6 +144,7 @@ export interface CapacidadClinicaProyeccion {
   meta_esterilizacion_pct: number;
   esterilizacion_por_especie: EsterilizacionEspecieItem[];
   tendencia_consultas: ConsultaTendenciaItem[];
+  consultas_por_especie?: ConsultaEspecieItem[];
 }
 
 export interface InventarioCoberturaItem {
@@ -155,6 +184,7 @@ export interface ProyeccionesAnalitica {
   };
   capacidad_clinica: CapacidadClinicaProyeccion;
   inventario_cobertura: InventarioCoberturaItem[];
+  inventario_movimientos?: InventarioMovimientosResumen;
   analisis_territorial: AnalisisTerritorialItem[];
 }
 
@@ -166,6 +196,7 @@ export interface RespuestaAnaliticaDatabricks {
   activo: boolean;
   sincronizado: boolean;
   desde_cache: boolean;
+  warehouse_iniciando?: boolean;
   latencia_ms?: number;
   mensaje: string;
   warehouse_id: string;

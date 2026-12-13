@@ -267,4 +267,47 @@ describe('AnaliticaDatabricksComponent', () => {
     component.onIframeLoaded();
     expect(component.cargando).toBe(false);
   });
+
+  it('debe poblar dinámicamente tipos y especies y mostrar el stock total real de Farmacia CBA', () => {
+    expect(component.tiposPeticionDisponibles).toEqual(['Animal Herido', 'Maltrato animal']);
+    expect(component.especiesDisponibles).toEqual(['Canino', 'Felinos']);
+    expect(component.stockTotalFarmacia).toBe(5011);
+
+    fixture.detectChanges();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('5,011');
+
+    // Incluso si una respuesta filtrada omite catalogos_filtro, conserva las opciones conocidas
+    component.tipoSeleccionado = 'Animal Herido';
+    component.onFiltroCambiado();
+    const req = httpMock.expectOne(
+      `${environment.apiUrlAnalitica}resumen/?dias=30&horizonte=15&tipo=Animal%20Herido`
+    );
+    req.flush({
+      ...respuestaMock,
+      catalogos_filtro: undefined,
+      peticiones_por_tipo: [{ tipo: 'Animal Herido', total: 56 }],
+    });
+    expect(component.tiposPeticionDisponibles).toEqual(['Animal Herido', 'Maltrato animal']);
+    expect(component.especiesDisponibles).toEqual(['Canino', 'Felinos']);
+  });
+
+  it('debe mostrar aviso amigable cuando el SQL Warehouse está despertando durante sincronización', () => {
+    component.sincronizarConDatabricks();
+    const reqSync = httpMock.expectOne(`${environment.apiUrlAnalitica}sincronizar/`);
+    reqSync.flush(
+      {
+        detail: 'El SQL Warehouse de Databricks está despertando (HTTP 503). Intenta en ~20s.',
+        sincronizado: false,
+        warehouse_iniciando: true,
+        reintentar_en_segundos: 20,
+      },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+    fixture.detectChanges();
+
+    expect(component.warehouseDespertando).toBe(true);
+    expect(component.errorMetricas).toBe('');
+    expect(component.mensajeWarehouse).toContain('despertando');
+  });
 });

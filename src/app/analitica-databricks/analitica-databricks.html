@@ -159,8 +159,8 @@
         aria-label="Filtrar por tipo de petición"
         class="text-xs font-semibold text-[#170B3D] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#4141A5]"
       >
-        <option value="">Todos los tipos de petición</option>
-        @for (t of (datosAnalitica?.catalogos_filtro?.tipos_peticion || []); track t) {
+        <option value="">Todos los tipos de petición ({{ tiposPeticionDisponibles.length }})</option>
+        @for (t of tiposPeticionDisponibles; track t) {
           <option [value]="t">{{ t }}</option>
         }
       </select>
@@ -171,8 +171,8 @@
         aria-label="Filtrar por especie"
         class="text-xs font-semibold text-[#170B3D] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#4141A5]"
       >
-        <option value="">Todas las especies</option>
-        @for (e of (datosAnalitica?.catalogos_filtro?.especies || []); track e) {
+        <option value="">Todas las especies ({{ especiesDisponibles.length }})</option>
+        @for (e of especiesDisponibles; track e) {
           <option [value]="e">{{ e }}</option>
         }
       </select>
@@ -189,7 +189,57 @@
     </div>
   </div>
 
+  @if (hayFiltrosPersonalizados) {
+    <div class="flex items-center gap-2 flex-wrap px-1 text-[11px]">
+      <span class="font-bold text-slate-500 uppercase tracking-wider">Filtros activos:</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-[#170B3D]/10 text-[#170B3D] font-bold">Ventana {{ diasSeleccionados }} días</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-[#4141A5]/10 text-[#4141A5] font-bold">Horizonte +{{ horizonteSeleccionado }} días</span>
+      @if (tipoSeleccionado) {
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">Tipo: {{ tipoSeleccionado }}</span>
+      }
+      @if (especieSeleccionada) {
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">Especie: {{ especieSeleccionada }}</span>
+      }
+    </div>
+  }
+
   <!-- BANNERS DE ESTADO -->
+  @if (sincronizando) {
+    <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-semibold flex items-center gap-2.5">
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-[#4141A5]/30 border-t-[#4141A5] animate-spin shrink-0"></span>
+      <span>Despertando SQL Warehouse de Databricks y sincronizando las 11 tablas Delta desde Supabase... Si estaba en reposo puede tardar 20–45 segundos.</span>
+    </div>
+  }
+
+  @if (warehouseDespertando) {
+    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse shrink-0"></span>
+        <span>{{ mensajeWarehouse || 'El SQL Warehouse de Databricks está despertando. Espera unos segundos y vuelve a intentar.' }}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="cargarMetricasDatabricks(true)"
+          [disabled]="cargandoMetricas || sincronizando"
+          class="px-3 py-1 rounded-lg bg-sky-700 text-white text-xs font-bold hover:bg-sky-800 cursor-pointer disabled:opacity-50"
+        >
+          Actualizar ahora
+        </button>
+        @if (puedeSincronizarDatabricks) {
+          <button
+            type="button"
+            (click)="sincronizarConDatabricks()"
+            [disabled]="sincronizando || cargandoMetricas"
+            class="px-3 py-1 rounded-lg bg-[#4141A5] text-white text-xs font-bold hover:bg-[#353583] cursor-pointer disabled:opacity-50"
+          >
+            Reintentar sincronización
+          </button>
+        }
+      </div>
+    </div>
+  }
+
   @if (mensajeSincronizacion) {
     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2 flex-wrap">
       <span>{{ mensajeSincronizacion }}</span>
@@ -199,7 +249,7 @@
     </div>
   }
 
-  @if (esRespaldoSupabase && datosAnalitica?.mensaje) {
+  @if (esRespaldoSupabase && datosAnalitica?.mensaje && !warehouseDespertando) {
     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-3 flex-wrap">
       <span>{{ datosAnalitica?.mensaje }}</span>
       @if (puedeSincronizarDatabricks) {
@@ -259,18 +309,29 @@
     <!-- ======================================================================= -->
     @if (modoVista === 'metricas') {
 
-      <!-- KPIs Históricos y Trazabilidad de Peticiones (aclarando 139 vs 439) -->
+      <!-- KPIs Históricos y Filtrados con Trazabilidad -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Peticiones Reales</p>
-          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ datosAnalitica.kpis.total_peticiones }}</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {{ filtroPeticionesActivo ? 'Peticiones Filtradas' : 'Peticiones Reales' }}
+            </p>
+            @if (filtroPeticionesActivo) {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#4141A5]/10 text-[#4141A5] font-bold">{{ diasSeleccionados }}d</span>
+            }
+          </div>
+          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ peticionesMostradas | number }}</p>
           <p class="text-[11px] text-slate-500 mt-1">
-            {{ datosAnalitica.kpis.peticiones_vigentes ?? datosAnalitica.kpis.total_peticiones }} vigentes •
-            {{ datosAnalitica.kpis.peticiones_duplicadas ?? 0 }} duplicadas
+            {{ peticionesVigentesMostradas }} vigentes •
+            @if (filtroPeticionesActivo) {
+              de {{ datosAnalitica.kpis.total_peticiones }} totales
+            } @else {
+              {{ datosAnalitica.kpis.peticiones_duplicadas ?? 0 }} duplicadas
+            }
           </p>
-          @if (datosAnalitica.kpis.alertas_duplicados_pendientes) {
+          @if (datosAnalitica.kpis.alertas_duplicados_pendientes && !filtroPeticionesActivo) {
             <p class="text-[10px] text-[#4141A5] font-semibold mt-0.5">
-              {{ datosAnalitica.kpis.alertas_duplicados_pendientes }} alertas de duplicidad (badge menú)
+              {{ datosAnalitica.kpis.alertas_duplicados_pendientes }} alertas de duplicidad
             </p>
           }
         </div>
@@ -279,17 +340,27 @@
           <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resolución Efectiva</p>
           <p class="text-2xl font-black text-[#067647] mt-1">{{ porcentajeResolucionPeticiones }}%</p>
           <p class="text-[11px] text-emerald-700 font-semibold mt-1">
-            {{ datosAnalitica.kpis.casos_atendidos }} atendidas • {{ datosAnalitica.kpis.peticiones_pendientes }} pendientes
+            {{ casosAtendidosMostrados }} atendidas • {{ peticionesPendientesMostradas }} pendientes
           </p>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Consultas Clínicas</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Consultas Clínicas</p>
+            @if (especieSeleccionada) {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold truncate max-w-[85px]">{{ especieSeleccionada }}</span>
+            }
+          </div>
           <p class="text-2xl font-black text-[#4141A5] mt-1">
-            {{ datosAnalitica.kpis.total_consultas_clinicas ?? datosAnalitica.kpis.total_atenciones }}
+            {{ consultasMostradas | number }}
           </p>
           <p class="text-[11px] text-slate-500 mt-1">
-            {{ datosAnalitica.proyecciones?.capacidad_clinica?.promedio_consultas_semanal ?? 0 }}/sem en ventana
+            {{ datosAnalitica.proyecciones?.capacidad_clinica?.promedio_consultas_semanal ?? 0 }}/sem
+            @if (filtroClinicaActivo && datosAnalitica.kpis.total_consultas_clinicas) {
+              • de {{ datosAnalitica.kpis.total_consultas_clinicas }} hist.
+            } @else {
+              en ventana {{ diasSeleccionados }}d
+            }
           </p>
         </div>
 
@@ -299,15 +370,26 @@
             {{ datosAnalitica.proyecciones?.capacidad_clinica?.esterilizacion_global_pct ?? 0 }}%
           </p>
           <p class="text-[11px] text-slate-500 mt-1">
-            {{ datosAnalitica.kpis.total_esterilizados ?? 0 }} de {{ datosAnalitica.kpis.total_animales_activos }} activos (meta {{ datosAnalitica.proyecciones?.capacidad_clinica?.meta_esterilizacion_pct ?? 80 }}%)
+            {{ esterilizadosMostrados }} de {{ animalesActivosMostrados }} activos (meta {{ datosAnalitica.proyecciones?.capacidad_clinica?.meta_esterilizacion_pct ?? 80 }}%)
           </p>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs col-span-2 sm:col-span-1">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stock Farmacia CBA</p>
-          <p class="text-2xl font-black text-amber-600 mt-1">{{ insumosEnRiesgo.length }}</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stock Farmacia CBA</p>
+            <span
+              class="text-[10px] px-1.5 py-0.5 rounded font-bold"
+              [class.bg-amber-100]="insumosEnRiesgo.length > 0"
+              [class.text-amber-800]="insumosEnRiesgo.length > 0"
+              [class.bg-emerald-100]="insumosEnRiesgo.length === 0"
+              [class.text-emerald-800]="insumosEnRiesgo.length === 0"
+            >
+              {{ insumosEnRiesgo.length > 0 ? insumosEnRiesgo.length + ' alerta(s)' : 'Estable' }}
+            </span>
+          </div>
+          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ stockTotalFarmacia | number }} <span class="text-xs font-bold text-slate-400">uds</span></p>
           <p class="text-[11px] text-slate-500 mt-1">
-            insumos en alerta • {{ datosAnalitica.kpis.stock_total_unidades ?? 0 }} uds totales
+            {{ stockBodegaFarmacia | number }} bodega • {{ stockKitFarmacia | number }} en kits ({{ totalInsumosMonitoreados }} ref.)
           </p>
         </div>
       </div>
@@ -355,13 +437,13 @@
             </div>
 
             <div class="rounded-xl bg-white/10 backdrop-blur-xs p-3.5 border border-white/15">
-              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Riesgo de Quiebre Farmacia</p>
-              <p class="text-2xl font-black text-[#F1C63C] mt-1">{{ insumosEnRiesgo.length }} alertas</p>
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Inventario Farmacia CBA</p>
+              <p class="text-2xl font-black text-[#F1C63C] mt-1">{{ stockTotalFarmacia | number }} uds</p>
               <p class="text-[11px] text-white/85 mt-1 truncate">
                 @if (insumosEnRiesgo.length > 0) {
-                  Prioritario: {{ insumosEnRiesgo[0].nombre_medicamento }}
+                  {{ insumosEnRiesgo.length }} en alerta • Top: {{ insumosEnRiesgo[0].nombre_medicamento }}
                 } @else {
-                  Stock estable según consumo histórico
+                  {{ totalInsumosMonitoreados }} insumos estables ({{ stockBodegaFarmacia | number }} bodega / {{ stockKitFarmacia | number }} kits)
                 }
               </p>
             </div>
@@ -442,17 +524,29 @@
             <div class="space-y-3">
               @for (esp of proy.capacidad_clinica.esterilizacion_por_especie; track esp.especie) {
                 <div class="space-y-1">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-[#170B3D]">{{ esp.especie }}</span>
+                  <div class="flex items-center justify-between text-xs gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-[#170B3D]">{{ esp.especie }}</span>
+                      @if (esp.disponibles_adopcion > 0) {
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
+                          {{ esp.disponibles_adopcion }} adopción
+                        </span>
+                      }
+                    </div>
                     <span class="text-slate-600">
                       {{ esp.esterilizados }}/{{ esp.total_activos }} ({{ esp.porcentaje_actual }}%) •
                       <strong class="text-[#4141A5]">faltan {{ esp.faltantes_para_meta }}</strong>
                     </span>
                   </div>
-                  <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden relative">
                     <div
                       class="h-full rounded-full bg-[#4141A5] transition-all duration-500"
                       [style.width.%]="esp.porcentaje_actual"
+                    ></div>
+                    <div
+                      class="absolute top-0 bottom-0 w-0.5 bg-[#F1C63C]"
+                      [style.left.%]="proy.capacidad_clinica.meta_esterilizacion_pct"
+                      title="Meta institucional {{ proy.capacidad_clinica.meta_esterilizacion_pct }}%"
                     ></div>
                   </div>
                 </div>
@@ -461,11 +555,85 @@
           </div>
         </div>
 
+        <!-- DESGLOSE CLÍNICO POR ESPECIE / SEDES Y ADOPCIONES -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Actividad Clínica por Especie y Sede</h3>
+                <p class="text-[11px] text-slate-500">Consultas en historia clínica ({{ diasSeleccionados }}d) y atenciones por sede</p>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                {{ datosAnalitica.kpis.total_atenciones }} atenciones
+              </span>
+            </div>
+
+            @if ((proy.capacidad_clinica.consultas_por_especie || []).length > 0) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                @for (ce of proy.capacidad_clinica.consultas_por_especie; track ce.especie) {
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+                    <div>
+                      <p class="font-bold text-[#170B3D]">{{ ce.especie }}</p>
+                      <p class="text-[11px] text-slate-500">{{ ce.animales_unicos }} pacientes • {{ ce.ingresos_cba }} ing. CBA</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-[#4141A5]/10 text-[#4141A5] font-black">{{ ce.total_consultas }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (datosAnalitica.atenciones_por_sede.length > 0) {
+              <div class="border-t border-slate-100 pt-2.5 space-y-1.5">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Atenciones formales por sede</p>
+                @for (s of datosAnalitica.atenciones_por_sede; track s.sede) {
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-[#170B3D]">{{ s.sede }}</span>
+                    <span class="text-slate-600 font-bold">{{ s.total_atenciones }} atenciones ({{ s.animales_unicos }} animales)</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Gestión de Adopciones y Censo Disponible</h3>
+                <p class="text-[11px] text-slate-500">Publicaciones y solicitudes ciudadanas consolidadas en Databricks</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">{{ datosAnalitica.kpis.publicaciones_adopcion_activas }} publicadas</span>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">{{ datosAnalitica.kpis.solicitudes_adopcion_pendientes }} pend.</span>
+              </div>
+            </div>
+
+            @if (datosAnalitica.adopciones_resumen.length === 0) {
+              <p class="text-xs text-slate-400">Sin registros de adopciones en el esquema analítico.</p>
+            } @else {
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                @for (ad of datosAnalitica.adopciones_resumen; track ad.estado) {
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <p class="font-bold text-[#170B3D] truncate">{{ ad.estado }}</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                      <strong class="text-[#4141A5]">{{ ad.total_publicaciones }}</strong> pub. •
+                      <strong class="text-[#170B3D]">{{ ad.total_solicitudes }}</strong> sol.
+                    </p>
+                  </div>
+                }
+              </div>
+              <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
+                <span>Total histórico: {{ totalPublicacionesAdopcion }} publicaciones • {{ totalSolicitudesAdopcion }} solicitudes</span>
+                <span>{{ datosAnalitica.kpis.disponibles_adopcion_filtrados ?? 0 }} animales disp.</span>
+              </div>
+            }
+          </div>
+        </div>
+
         <!-- PROYECCIÓN DE QUIEBRE DE STOCK FARMACÉUTICO (KARDEX + BODEGA + KITS) -->
-        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <h3 class="text-sm font-black text-[#170B3D]">Proyección de Cobertura y Quiebre de Stock Farmacéutico</h3>
+              <h3 class="text-sm font-black text-[#170B3D]">Inventario Farmacia CBA y Proyección de Cobertura</h3>
               <p class="text-[11px] text-slate-500">
                 Cruce real entre stock actual (bodega + kits veterinarios) y salidas registradas en Kardex durante los últimos {{ diasSeleccionados }} días
               </p>
@@ -474,46 +642,161 @@
               {{ proy.inventario_cobertura.length }} insumos monitoreados
             </span>
           </div>
+
+          <!-- Resumen numérico real de Farmacia CBA -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stock Total</p>
+              <p class="text-lg font-black text-[#170B3D]">{{ stockTotalFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">{{ totalInsumosMonitoreados }} referencias</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bodega Central</p>
+              <p class="text-lg font-black text-[#4141A5]">{{ stockBodegaFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">Lotes generales</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kits Veterinarios</p>
+              <p class="text-lg font-black text-[#067647]">{{ stockKitFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">En dotación móvil</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kardex ({{ diasSeleccionados }}d)</p>
+              <p class="text-lg font-black text-[#170B3D]">{{ consumoTotalFarmacia | number }} cons.</p>
+              <p class="text-[11px] text-slate-500">
+                {{ rotacionKitFarmacia | number }} a kits • {{ proy.inventario_movimientos?.comprado ?? 0 }} compras
+              </p>
+            </div>
+          </div>
+
+          <!-- Controles de filtro rápido y búsqueda de medicamentos -->
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                (click)="filtroInventario = 'todos'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-[#170B3D]]="filtroInventario === 'todos'"
+                [class.text-white]="filtroInventario === 'todos'"
+                [class.border-[#170B3D]]="filtroInventario === 'todos'"
+                [class.bg-slate-50]="filtroInventario !== 'todos'"
+                [class.text-slate-600]="filtroInventario !== 'todos'"
+                [class.border-slate-200]="filtroInventario !== 'todos'"
+              >
+                Todos ({{ conteoInventario.todos }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'riesgo'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-amber-600]="filtroInventario === 'riesgo'"
+                [class.text-white]="filtroInventario === 'riesgo'"
+                [class.border-amber-600]="filtroInventario === 'riesgo'"
+                [class.bg-slate-50]="filtroInventario !== 'riesgo'"
+                [class.text-slate-600]="filtroInventario !== 'riesgo'"
+                [class.border-slate-200]="filtroInventario !== 'riesgo'"
+              >
+                Alerta / Agotados ({{ conteoInventario.riesgo }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'con_stock'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-[#4141A5]]="filtroInventario === 'con_stock'"
+                [class.text-white]="filtroInventario === 'con_stock'"
+                [class.border-[#4141A5]]="filtroInventario === 'con_stock'"
+                [class.bg-slate-50]="filtroInventario !== 'con_stock'"
+                [class.text-slate-600]="filtroInventario !== 'con_stock'"
+                [class.border-slate-200]="filtroInventario !== 'con_stock'"
+              >
+                Con stock ({{ conteoInventario.conStock }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'con_consumo'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-emerald-700]="filtroInventario === 'con_consumo'"
+                [class.text-white]="filtroInventario === 'con_consumo'"
+                [class.border-emerald-700]="filtroInventario === 'con_consumo'"
+                [class.bg-slate-50]="filtroInventario !== 'con_consumo'"
+                [class.text-slate-600]="filtroInventario !== 'con_consumo'"
+                [class.border-slate-200]="filtroInventario !== 'con_consumo'"
+              >
+                Con movimiento ({{ conteoInventario.conConsumo }})
+              </button>
+            </div>
+
+            <input
+              type="search"
+              [(ngModel)]="busquedaInsumo"
+              placeholder="Buscar medicamento o tipo..."
+              aria-label="Buscar medicamento o tipo"
+              class="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[#170B3D] focus:outline-none focus:border-[#4141A5] w-full sm:w-56"
+            />
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
               <thead>
                 <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
                   <th class="py-2 pr-3">Insumo / Medicamento</th>
+                  <th class="py-2 px-2">Categoría</th>
                   <th class="py-2 px-2 text-right">Bodega</th>
                   <th class="py-2 px-2 text-right">Kits</th>
                   <th class="py-2 px-2 text-right">Stock Total</th>
                   <th class="py-2 px-2 text-right">Consumo ({{ diasSeleccionados }}d)</th>
-                  <th class="py-2 px-2 text-right">Prom./día</th>
+                  <th class="py-2 px-2 text-right">A Kits</th>
                   <th class="py-2 px-2 text-right">Cobertura Est.</th>
                   <th class="py-2 pl-2 text-right">Riesgo</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                @for (item of proy.inventario_cobertura.slice(0, 12); track item.id_medicamento) {
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="py-2 pr-3 font-bold text-[#170B3D]">{{ item.nombre_medicamento }}</td>
-                    <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_bodega }}</td>
-                    <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_kit }}</td>
-                    <td class="py-2 px-2 text-right font-black text-[#170B3D]">{{ item.stock_total }}</td>
-                    <td class="py-2 px-2 text-right text-slate-600">{{ item.consumo_periodo }}</td>
-                    <td class="py-2 px-2 text-right text-slate-600">{{ item.consumo_diario_promedio }}</td>
-                    <td class="py-2 px-2 text-right font-bold">
-                      @if (item.dias_cobertura_restantes !== null) {
-                        {{ item.dias_cobertura_restantes }} días
-                      } @else {
-                        <span class="text-slate-400 font-normal">Sin consumo</span>
-                      }
-                    </td>
-                    <td class="py-2 pl-2 text-right">
-                      <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold" [ngClass]="badgeRiesgoClass(item.riesgo_stock)">
-                        {{ item.riesgo_stock }}
-                      </span>
-                    </td>
+                @if (inventarioVisible.length === 0) {
+                  <tr>
+                    <td colspan="9" class="py-4 text-center text-slate-400">No hay insumos que coincidan con el filtro aplicado.</td>
                   </tr>
+                } @else {
+                  @for (item of inventarioVisible; track item.id_medicamento) {
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-2 pr-3 font-bold text-[#170B3D]">{{ item.nombre_medicamento }}</td>
+                      <td class="py-2 px-2">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">{{ item.tipo }}</span>
+                      </td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_bodega | number }}</td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_kit | number }}</td>
+                      <td class="py-2 px-2 text-right font-black text-[#170B3D]">{{ item.stock_total | number }}</td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.consumo_periodo }}</td>
+                      <td class="py-2 px-2 text-right text-slate-500">{{ item.rotacion_kit_periodo }}</td>
+                      <td class="py-2 px-2 text-right font-bold">
+                        @if (item.dias_cobertura_restantes !== null) {
+                          {{ item.dias_cobertura_restantes }} días
+                        } @else {
+                          <span class="text-slate-400 font-normal">Sin consumo</span>
+                        }
+                      </td>
+                      <td class="py-2 pl-2 text-right">
+                        <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold" [ngClass]="badgeRiesgoClass(item.riesgo_stock)">
+                          {{ item.riesgo_stock }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
           </div>
+
+          @if (inventarioFiltradoBase.length > 12 && !busquedaInsumo.trim() && filtroInventario === 'todos') {
+            <div class="flex justify-center pt-1">
+              <button
+                type="button"
+                (click)="mostrarTodosInsumos = !mostrarTodosInsumos"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#4141A5] bg-[#4141A5]/10 hover:bg-[#4141A5]/15 transition cursor-pointer"
+              >
+                {{ mostrarTodosInsumos ? 'Mostrar primeros 12' : 'Ver todos los ' + inventarioFiltradoBase.length + ' insumos' }}
+              </button>
+            </div>
+          }
         </div>
 
         <!-- ANÁLISIS TERRITORIAL POR ZONA / BARRIO Y SEDE -->
@@ -634,20 +917,24 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div class="p-3 rounded-xl bg-[#170B3D] text-white">
-              <p class="text-[10px] uppercase text-white/70 font-bold">Peticiones Vigentes</p>
-              <p class="text-xl font-black mt-0.5">{{ datosAnalitica.kpis.peticiones_vigentes ?? datosAnalitica.kpis.total_peticiones }}</p>
+              <p class="text-[10px] uppercase text-white/70 font-bold">{{ filtroPeticionesActivo ? 'Peticiones Filtradas' : 'Peticiones Vigentes' }}</p>
+              <p class="text-xl font-black mt-0.5">{{ filtroPeticionesActivo ? peticionesMostradas : (datosAnalitica.kpis.peticiones_vigentes ?? datosAnalitica.kpis.total_peticiones) }}</p>
+              <p class="text-[10px] text-white/75">{{ porcentajeResolucionPeticiones }}% resolución</p>
             </div>
             <div class="p-3 rounded-xl bg-[#4141A5] text-white">
               <p class="text-[10px] uppercase text-white/70 font-bold">Proyección +{{ horizonteSeleccionado }}d</p>
               <p class="text-xl font-black text-[#F1C63C] mt-0.5">{{ datosAnalitica.proyecciones?.demanda_peticiones?.total_proyectado_periodo ?? 0 }}</p>
+              <p class="text-[10px] text-white/75">casos estimados</p>
             </div>
             <div class="p-3 rounded-xl bg-slate-100 text-[#170B3D]">
               <p class="text-[10px] uppercase text-slate-500 font-bold">Consultas Clínicas</p>
-              <p class="text-xl font-black mt-0.5">{{ datosAnalitica.kpis.total_consultas_clinicas ?? datosAnalitica.kpis.total_atenciones }}</p>
+              <p class="text-xl font-black mt-0.5">{{ consultasMostradas }}</p>
+              <p class="text-[10px] text-slate-500">{{ esterilizadosMostrados }}/{{ animalesActivosMostrados }} esterilizados</p>
             </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-              <p class="text-[10px] uppercase font-bold">Insumos en Alerta</p>
-              <p class="text-xl font-black mt-0.5">{{ insumosEnRiesgo.length }}</p>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+              <p class="text-[10px] uppercase font-bold">Stock Farmacia CBA</p>
+              <p class="text-xl font-black mt-0.5">{{ stockTotalFarmacia | number }} uds</p>
+              <p class="text-[10px] text-emerald-800">{{ insumosEnRiesgo.length }} en alerta / agotados</p>
             </div>
           </div>
         </div>
@@ -684,6 +971,62 @@
             >
               Imprimir / Guardar PDF
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desglose Ejecutivo Consolidado por Áreas (Peticiones, Especies, Farmacia) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Peticiones por Tipo ({{ diasSeleccionados }}d)</h3>
+          <div class="divide-y divide-slate-100 text-xs">
+            @for (t of datosAnalitica.peticiones_por_tipo; track t.tipo) {
+              <div class="py-1.5 flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-700 truncate">{{ t.tipo }}</span>
+                <span class="font-black text-[#170B3D]">{{ t.total }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Censo y Esterilización por Especie</h3>
+          <div class="divide-y divide-slate-100 text-xs">
+            @for (e of datosAnalitica.animales_por_especie; track e.especie) {
+              <div class="py-1.5 flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-700">{{ e.especie }}</span>
+                <span class="text-slate-600">
+                  <strong class="text-[#170B3D]">{{ e.total_activos }}</strong> activos •
+                  <strong class="text-[#4141A5]">{{ e.esterilizados }}</strong> ester.
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Prioridades de Farmacia y Adopción</h3>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Bodega Central / Kits</span>
+              <span class="font-black text-[#170B3D]">{{ stockBodegaFarmacia | number }} / {{ stockKitFarmacia | number }} uds</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Adopciones publicadas</span>
+              <span class="font-black text-emerald-700">{{ datosAnalitica.kpis.publicaciones_adopcion_activas }}</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Solicitudes pendientes</span>
+              <span class="font-black text-amber-700">{{ datosAnalitica.kpis.solicitudes_adopcion_pendientes }}</span>
+            </div>
+            @for (item of insumosEnRiesgo.slice(0, 3); track item.id_medicamento) {
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-slate-700 font-semibold truncate pr-2">{{ item.nombre_medicamento }}</span>
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0" [ngClass]="badgeRiesgoClass(item.riesgo_stock)">
+                  {{ item.riesgo_stock }}
+                </span>
+              </div>
+            }
           </div>
         </div>
       </div>

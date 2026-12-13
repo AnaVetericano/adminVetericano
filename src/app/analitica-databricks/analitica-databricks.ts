@@ -57,10 +57,21 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
   tipoSeleccionado: string = '';
   especieSeleccionada: string = '';
 
+  /** Catálogos acumulados para no perder opciones al filtrar por un valor */
+  private tiposCatalogoCache = new Set<string>();
+  private especiesCatalogoCache = new Set<string>();
+
+  /** Filtros locales de la tabla de Farmacia CBA */
+  filtroInventario: 'todos' | 'riesgo' | 'con_stock' | 'con_consumo' = 'todos';
+  busquedaInsumo: string = '';
+  mostrarTodosInsumos: boolean = false;
+
   /** Estado de métricas desde Databricks SQL Warehouse o respaldo Supabase */
   datosAnalitica: RespuestaAnaliticaDatabricks | null = null;
   cargandoMetricas: boolean = false;
   sincronizando: boolean = false;
+  warehouseDespertando: boolean = false;
+  mensajeWarehouse: string = '';
   errorMetricas: string = '';
   mensajeSincronizacion: string = '';
 
@@ -120,9 +131,100 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
     return Boolean(activo && this.datosAnalitica.configurado);
   }
 
+  get tiposPeticionDisponibles(): string[] {
+    const conjunto = new Set<string>(this.tiposCatalogoCache);
+    for (const t of this.datosAnalitica?.catalogos_filtro?.tipos_peticion || []) {
+      if (t) conjunto.add(t);
+    }
+    for (const item of this.datosAnalitica?.peticiones_por_tipo || []) {
+      if (item.tipo) conjunto.add(item.tipo);
+    }
+    for (const item of this.datosAnalitica?.proyecciones?.demanda_peticiones?.por_tipo || []) {
+      if (item.tipo) conjunto.add(item.tipo);
+    }
+    if (this.tipoSeleccionado) {
+      conjunto.add(this.tipoSeleccionado);
+    }
+    return Array.from(conjunto).sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  get especiesDisponibles(): string[] {
+    const conjunto = new Set<string>(this.especiesCatalogoCache);
+    for (const e of this.datosAnalitica?.catalogos_filtro?.especies || []) {
+      if (e) conjunto.add(e);
+    }
+    for (const item of this.datosAnalitica?.animales_por_especie || []) {
+      if (item.especie) conjunto.add(item.especie);
+    }
+    for (const item of this.datosAnalitica?.proyecciones?.capacidad_clinica?.esterilizacion_por_especie || []) {
+      if (item.especie) conjunto.add(item.especie);
+    }
+    for (const item of this.datosAnalitica?.proyecciones?.capacidad_clinica?.consultas_por_especie || []) {
+      if (item.especie) conjunto.add(item.especie);
+    }
+    if (this.especieSeleccionada) {
+      conjunto.add(this.especieSeleccionada);
+    }
+    return Array.from(conjunto).sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  get filtroPeticionesActivo(): boolean {
+    return this.diasSeleccionados !== 30 || Boolean(this.tipoSeleccionado);
+  }
+
+  get filtroClinicaActivo(): boolean {
+    return this.diasSeleccionados !== 30 || Boolean(this.especieSeleccionada);
+  }
+
+  get peticionesMostradas(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.filtroPeticionesActivo) {
+      if (typeof d.kpis.peticiones_ventana === 'number') {
+        return d.kpis.peticiones_ventana;
+      }
+      return d.peticiones_por_estado.reduce((acc, e) => acc + (e.total || 0), 0);
+    }
+    return d.kpis.total_peticiones;
+  }
+
+  get peticionesVigentesMostradas(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.filtroPeticionesActivo && typeof d.kpis.peticiones_vigentes_ventana === 'number') {
+      return d.kpis.peticiones_vigentes_ventana;
+    }
+    return d.kpis.peticiones_vigentes ?? d.kpis.total_peticiones;
+  }
+
+  get casosAtendidosMostrados(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.filtroPeticionesActivo && typeof d.kpis.casos_atendidos_ventana === 'number') {
+      return d.kpis.casos_atendidos_ventana;
+    }
+    return d.kpis.casos_atendidos;
+  }
+
+  get peticionesPendientesMostradas(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.filtroPeticionesActivo && typeof d.kpis.peticiones_pendientes_ventana === 'number') {
+      return d.kpis.peticiones_pendientes_ventana;
+    }
+    return d.kpis.peticiones_pendientes;
+  }
+
   get porcentajeResolucionPeticiones(): number {
-    const kpis = this.datosAnalitica?.kpis;
+    const d = this.datosAnalitica;
+    const kpis = d?.kpis;
     if (!kpis) return 0;
+    if (this.filtroPeticionesActivo) {
+      const tasaVentana = d?.proyecciones?.capacidad_clinica?.tasa_resolucion_vigente_pct;
+      if (typeof tasaVentana === 'number') {
+        return Math.round(tasaVentana);
+      }
+    }
     if (typeof kpis.tasa_resolucion_pct === 'number') {
       return Math.round(kpis.tasa_resolucion_pct);
     }
@@ -131,10 +233,141 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
     return Math.round((kpis.casos_atendidos / base) * 100);
   }
 
+  get consultasMostradas(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.filtroClinicaActivo && d.proyecciones?.capacidad_clinica) {
+      return d.proyecciones.capacidad_clinica.consultas_periodo;
+    }
+    return d.kpis.total_consultas_clinicas ?? d.kpis.total_atenciones;
+  }
+
+  get animalesActivosMostrados(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.especieSeleccionada) {
+      if (typeof d.kpis.animales_filtrados === 'number') {
+        return d.kpis.animales_filtrados;
+      }
+      return d.animales_por_especie.reduce((acc, a) => acc + (a.total_activos || 0), 0);
+    }
+    return d.kpis.total_animales_activos;
+  }
+
+  get esterilizadosMostrados(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    if (this.especieSeleccionada) {
+      if (typeof d.kpis.esterilizados_filtrados === 'number') {
+        return d.kpis.esterilizados_filtrados;
+      }
+      return d.animales_por_especie.reduce((acc, a) => acc + (a.esterilizados || 0), 0);
+    }
+    return d.kpis.total_esterilizados ?? 0;
+  }
+
+  get stockTotalFarmacia(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    const inv = d.proyecciones?.inventario_cobertura || [];
+    const sumaLista = inv.reduce((acc, item) => acc + (item.stock_total || 0), 0);
+    return d.kpis.stock_total_unidades || sumaLista;
+  }
+
+  get stockBodegaFarmacia(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    const inv = d.proyecciones?.inventario_cobertura || [];
+    const suma = inv.reduce((acc, item) => acc + (item.stock_bodega || 0), 0);
+    return d.kpis.stock_bodega_unidades ?? suma;
+  }
+
+  get stockKitFarmacia(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    const inv = d.proyecciones?.inventario_cobertura || [];
+    const suma = inv.reduce((acc, item) => acc + (item.stock_kit || 0), 0);
+    return d.kpis.stock_kit_unidades ?? suma;
+  }
+
+  get totalInsumosMonitoreados(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    return d.kpis.total_insumos_monitoreados ?? (d.proyecciones?.inventario_cobertura?.length || 0);
+  }
+
+  get consumoTotalFarmacia(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    const inv = d.proyecciones?.inventario_cobertura || [];
+    const suma = inv.reduce((acc, item) => acc + (item.consumo_periodo || 0), 0);
+    return d.kpis.consumo_total_periodo ?? suma;
+  }
+
+  get rotacionKitFarmacia(): number {
+    const d = this.datosAnalitica;
+    if (!d) return 0;
+    const inv = d.proyecciones?.inventario_cobertura || [];
+    const suma = inv.reduce((acc, item) => acc + (item.rotacion_kit_periodo || 0), 0);
+    return d.kpis.rotacion_kit_periodo ?? suma;
+  }
+
   get insumosEnRiesgo(): InventarioCoberturaItem[] {
     const lista = this.datosAnalitica?.proyecciones?.inventario_cobertura || [];
     return lista.filter((item) =>
       ['AGOTADO', 'VENCIDO', 'CRITICO', 'ALERTA'].includes(item.riesgo_stock)
+    );
+  }
+
+  get inventarioFiltradoBase(): InventarioCoberturaItem[] {
+    const lista = this.datosAnalitica?.proyecciones?.inventario_cobertura || [];
+    const term = this.busquedaInsumo.trim().toLowerCase();
+    return lista.filter((item) => {
+      if (this.filtroInventario === 'riesgo') {
+        if (!['AGOTADO', 'VENCIDO', 'CRITICO', 'ALERTA'].includes(item.riesgo_stock)) return false;
+      } else if (this.filtroInventario === 'con_stock') {
+        if ((item.stock_total || 0) <= 0) return false;
+      } else if (this.filtroInventario === 'con_consumo') {
+        if ((item.consumo_periodo || 0) <= 0 && (item.rotacion_kit_periodo || 0) <= 0) return false;
+      }
+      if (term) {
+        const nom = (item.nombre_medicamento || '').toLowerCase();
+        const tip = (item.tipo || '').toLowerCase();
+        if (!nom.includes(term) && !tip.includes(term)) return false;
+      }
+      return true;
+    });
+  }
+
+  get inventarioVisible(): InventarioCoberturaItem[] {
+    const base = this.inventarioFiltradoBase;
+    if (this.mostrarTodosInsumos || this.busquedaInsumo.trim() || this.filtroInventario !== 'todos') {
+      return base;
+    }
+    return base.slice(0, 12);
+  }
+
+  get conteoInventario(): { todos: number; riesgo: number; conStock: number; conConsumo: number } {
+    const lista = this.datosAnalitica?.proyecciones?.inventario_cobertura || [];
+    return {
+      todos: lista.length,
+      riesgo: lista.filter((i) => ['AGOTADO', 'VENCIDO', 'CRITICO', 'ALERTA'].includes(i.riesgo_stock)).length,
+      conStock: lista.filter((i) => (i.stock_total || 0) > 0).length,
+      conConsumo: lista.filter((i) => (i.consumo_periodo || 0) > 0 || (i.rotacion_kit_periodo || 0) > 0).length,
+    };
+  }
+
+  get totalPublicacionesAdopcion(): number {
+    return (this.datosAnalitica?.adopciones_resumen || []).reduce(
+      (acc, r) => acc + (r.total_publicaciones || 0),
+      0
+    );
+  }
+
+  get totalSolicitudesAdopcion(): number {
+    return (this.datosAnalitica?.adopciones_resumen || []).reduce(
+      (acc, r) => acc + (r.total_solicitudes || 0),
+      0
     );
   }
 
@@ -161,22 +394,30 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
     if (proy?.capacidad_clinica) {
       const cap = proy.capacidad_clinica;
       notas.push(
-        `Capacidad clínica: tasa global de resolución ${this.porcentajeResolucionPeticiones}% ` +
-        `(${d.kpis.casos_atendidos} de ${d.kpis.peticiones_vigentes ?? d.kpis.total_peticiones} vigentes), ` +
+        `Capacidad clínica: tasa de resolución ${this.porcentajeResolucionPeticiones}% ` +
+        `(${this.casosAtendidosMostrados} de ${this.peticionesVigentesMostradas} vigentes), ` +
         `${cap.consultas_periodo} consultas clínicas en la ventana y cobertura de esterilización en ${cap.esterilizacion_global_pct}% ` +
         `(meta ${cap.meta_esterilizacion_pct}%).`
       );
     }
-    if (this.insumosEnRiesgo.length > 0) {
-      const criticos = this.insumosEnRiesgo
-        .slice(0, 3)
-        .map((i) =>
-          i.dias_cobertura_restantes !== null
-            ? `${i.nombre_medicamento} (${i.dias_cobertura_restantes}d cobertura)`
-            : `${i.nombre_medicamento} (${i.riesgo_stock})`
-        )
-        .join(', ');
-      notas.push(`Insumos prioritarios de farmacia (${this.insumosEnRiesgo.length}): ${criticos}.`);
+    if (this.stockTotalFarmacia > 0 || this.insumosEnRiesgo.length > 0) {
+      const baseStock =
+        `Farmacia CBA: ${this.stockTotalFarmacia.toLocaleString('es-CO')} unidades totales ` +
+        `(${this.stockBodegaFarmacia.toLocaleString('es-CO')} bodega + ${this.stockKitFarmacia.toLocaleString('es-CO')} kits) ` +
+        `en ${this.totalInsumosMonitoreados} insumos`;
+      if (this.insumosEnRiesgo.length > 0) {
+        const criticos = this.insumosEnRiesgo
+          .slice(0, 3)
+          .map((i) =>
+            i.dias_cobertura_restantes !== null
+              ? `${i.nombre_medicamento} (${i.dias_cobertura_restantes}d cobertura)`
+              : `${i.nombre_medicamento} (${i.riesgo_stock})`
+          )
+          .join(', ');
+        notas.push(`${baseStock}; ${this.insumosEnRiesgo.length} en alerta/agotados (${criticos}).`);
+      } else {
+        notas.push(`${baseStock}; stock operativo estable sin quiebres recientes.`);
+      }
     }
     const terr = proy?.analisis_territorial || [];
     if (terr.length > 0) {
@@ -221,7 +462,34 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
     this.horizonteSeleccionado = 15;
     this.tipoSeleccionado = '';
     this.especieSeleccionada = '';
+    this.filtroInventario = 'todos';
+    this.busquedaInsumo = '';
+    this.mostrarTodosInsumos = false;
     this.cargarMetricasDatabricks(false);
+  }
+
+  private actualizarCatalogosDesdeRespuesta(res: RespuestaAnaliticaDatabricks): void {
+    for (const t of res.catalogos_filtro?.tipos_peticion || []) {
+      if (t) this.tiposCatalogoCache.add(t);
+    }
+    for (const item of res.peticiones_por_tipo || []) {
+      if (item.tipo) this.tiposCatalogoCache.add(item.tipo);
+    }
+    for (const item of res.proyecciones?.demanda_peticiones?.por_tipo || []) {
+      if (item.tipo) this.tiposCatalogoCache.add(item.tipo);
+    }
+    for (const e of res.catalogos_filtro?.especies || []) {
+      if (e) this.especiesCatalogoCache.add(e);
+    }
+    for (const item of res.animales_por_especie || []) {
+      if (item.especie) this.especiesCatalogoCache.add(item.especie);
+    }
+    for (const item of res.proyecciones?.capacidad_clinica?.esterilizacion_por_especie || []) {
+      if (item.especie) this.especiesCatalogoCache.add(item.especie);
+    }
+    for (const item of res.proyecciones?.capacidad_clinica?.consultas_por_especie || []) {
+      if (item.especie) this.especiesCatalogoCache.add(item.especie);
+    }
   }
 
   cargarMetricasDatabricks(refresh: boolean = false): void {
@@ -229,13 +497,18 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
 
     this.cargandoMetricas = true;
     this.errorMetricas = '';
+    this.warehouseDespertando = false;
+    this.mensajeWarehouse = '';
     this.cdr.markForCheck();
 
     const usarFiltros = this.hayFiltrosPersonalizados ? this.filtrosActuales : undefined;
     this.analiticaService.obtenerResumen(refresh, usarFiltros).subscribe({
       next: (res) => {
         this.datosAnalitica = res;
+        this.actualizarCatalogosDesdeRespuesta(res);
         this.cargandoMetricas = false;
+        this.warehouseDespertando = Boolean(res.warehouse_iniciando);
+        this.mensajeWarehouse = res.warehouse_iniciando ? res.mensaje : '';
         this.ultimaActualizacion = new Date();
 
         if (!this.databricksUrl && res.embed_url) {
@@ -250,6 +523,14 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.cargandoMetricas = false;
+        if (err?.status === 503 && err?.error?.warehouse_iniciando) {
+          this.warehouseDespertando = true;
+          this.mensajeWarehouse =
+            err?.error?.detail ||
+            'El SQL Warehouse de Databricks está despertando. Espera unos segundos y pulsa Actualizar.';
+          this.cdr.markForCheck();
+          return;
+        }
         if (err?.status === 401) {
           this.errorMetricas = 'Sesión no autenticada o expirada (HTTP 401).';
         } else if (err?.status === 403) {
@@ -276,6 +557,8 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
     this.sincronizando = true;
     this.errorMetricas = '';
     this.mensajeSincronizacion = '';
+    this.warehouseDespertando = false;
+    this.mensajeWarehouse = '';
     this.cdr.markForCheck();
 
     const usarFiltros = this.hayFiltrosPersonalizados ? this.filtrosActuales : undefined;
@@ -283,6 +566,7 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.sincronizando = false;
         this.datosAnalitica = res.analitica;
+        this.actualizarCatalogosDesdeRespuesta(res.analitica);
         this.ultimaActualizacion = new Date();
         const tablas = res.sincronizacion?.tablas || {};
         const dur = res.sincronizacion?.duracion_ms ? ` en ${(res.sincronizacion.duracion_ms / 1000).toFixed(1)} s` : '';
@@ -297,6 +581,14 @@ export class AnaliticaDatabricksComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.sincronizando = false;
+        if (err?.status === 503 && err?.error?.warehouse_iniciando) {
+          this.warehouseDespertando = true;
+          this.mensajeWarehouse =
+            err?.error?.detail ||
+            'El SQL Warehouse de Databricks está despertando (inicio en frío). Intenta sincronizar nuevamente en ~20 segundos.';
+          this.cdr.markForCheck();
+          return;
+        }
         this.errorMetricas =
           err?.error?.detail ||
           'No fue posible sincronizar los datos hacia Databricks.';
