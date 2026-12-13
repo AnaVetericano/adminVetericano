@@ -7,14 +7,12 @@ import {
   ChangeDetectorRef,
   Output,
   EventEmitter,
-  inject,
-  computed
+  inject
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Chart, Plugin } from 'chart.js/auto';
-import { Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { RealtimeEventosService } from '../services/realtime-eventos.service';
 import {
@@ -22,17 +20,8 @@ import {
   ResumenDashboardJuridico,
   CasoVeterinario
 } from '../services/dashboard-juridico.service';
-import { AlertasDuplicadosService } from '../services/alertas-duplicados.service';
-import {
-  AlertaDuplicadoResumen,
-  ErrorDuplicadosApi,
-  ResumenConteosAlertas,
-  crearResumenAlertasVacio
-} from '../models/duplicados.model';
 import { PageTitleComponent } from '../page-title/page-title';
 import { AuthService } from '../services/auth';
-
-const MAX_ALERTAS_PENDIENTES_DASHBOARD = 5;
 
 @Component({
   selector: 'app-dashboard-juridico',
@@ -76,46 +65,8 @@ export class DashboardJuridicoComponent implements OnInit, OnDestroy {
   private chartVeterinarios?: Chart;
   private chartCBA?: Chart;
 
-  readonly alertasDuplicadosService = inject(AlertasDuplicadosService);
   // Para mostrar el selector de vistas por rol solo al Administrador (supervisión)
   readonly authService = inject(AuthService);
-  cargandoDuplicados = false;
-  errorDuplicados = '';
-  private duplicadosSub?: Subscription;
-
-  readonly resumenDuplicados = computed<ResumenConteosAlertas>(() =>
-    this.puedeGestionarDuplicados
-      ? this.alertasDuplicadosService.resumen()
-      : crearResumenAlertasVacio()
-  );
-
-  readonly alertasPendientesRecientes = computed<AlertaDuplicadoResumen[]>(() => {
-    if (!this.puedeGestionarDuplicados) {
-      return [];
-    }
-    const mapaPorId = new Map<number, AlertaDuplicadoResumen>();
-    for (const alertas of this.alertasDuplicadosService.indicePorPeticion().values()) {
-      for (const alerta of alertas) {
-        if (alerta.estado_revision === 'PENDIENTE' && !mapaPorId.has(alerta.id_alerta)) {
-          mapaPorId.set(alerta.id_alerta, alerta);
-        }
-      }
-    }
-    return Array.from(mapaPorId.values())
-      .sort((a, b) => {
-        const fechaB = Date.parse(b.fecha_creacion || '') || 0;
-        const fechaA = Date.parse(a.fecha_creacion || '') || 0;
-        if (fechaB !== fechaA) {
-          return fechaB - fechaA;
-        }
-        return b.id_alerta - a.id_alerta;
-      })
-      .slice(0, MAX_ALERTAS_PENDIENTES_DASHBOARD);
-  });
-
-  get puedeGestionarDuplicados(): boolean {
-    return this.alertasDuplicadosService.puedeGestionarAlertas();
-  }
 
   constructor(
     private dashboardService: DashboardJuridicoService,
@@ -129,18 +80,16 @@ export class DashboardJuridicoComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.cargarDatos(false);
+    this.cargarDatos();
   }
 
   ngOnDestroy(): void {
-    this.duplicadosSub?.unsubscribe();
     this.destruirGraficas();
   }
 
-  cargarDatos(forzarDuplicados: boolean = false): void {
+  cargarDatos(_forzarRecarga: boolean = false): void {
     this.cargando = true;
     this.errorCarga = '';
-    this.cargarAlertasDuplicados(forzarDuplicados);
 
     this.dashboardService.obtenerDatosDashboard().subscribe({
       next: (datos) => {
@@ -608,77 +557,5 @@ export class DashboardJuridicoComponent implements OnInit, OnDestroy {
   irAGestionPeticiones(): void {
     this.verCasos.emit();
     this.router.navigate(['/inicio-admin/peticion'], { queryParams: { tab: 'peticiones' } });
-  }
-
-  /**
-   * Consulta o sincroniza las alertas de duplicados desde `AlertasDuplicadosService`
-   * únicamente para roles autorizados (Administrador y Jurídico).
-   */
-  cargarAlertasDuplicados(forzarRecarga: boolean = false): void {
-    if (!this.puedeGestionarDuplicados) {
-      this.cargandoDuplicados = false;
-      this.errorDuplicados = '';
-      return;
-    }
-
-    this.cargandoDuplicados = true;
-    this.errorDuplicados = '';
-    this.duplicadosSub?.unsubscribe();
-
-    this.duplicadosSub = this.alertasDuplicadosService
-      .cargarIndiceAlertas({ page_size: 100 }, forzarRecarga)
-      .subscribe({
-        next: () => {
-          this.cargandoDuplicados = false;
-          this.errorDuplicados = '';
-          this.cdr.detectChanges();
-        },
-        error: (err: ErrorDuplicadosApi) => {
-          this.cargandoDuplicados = false;
-          this.errorDuplicados =
-            err?.mensaje || 'No se pudieron consultar las alertas de duplicados.';
-          this.cdr.detectChanges();
-        }
-      });
-  }
-
-  irABandejaDuplicados(): void {
-    if (!this.puedeGestionarDuplicados) {
-      return;
-    }
-    this.router.navigate(['/inicio-admin/peticion'], {
-      queryParams: { vista: 'duplicados' }
-    });
-  }
-
-  abrirAlertaDuplicado(idAlerta: number): void {
-    if (!this.puedeGestionarDuplicados || !Number.isInteger(idAlerta) || idAlerta <= 0) {
-      return;
-    }
-    this.router.navigate(['/inicio-admin/peticion'], {
-      queryParams: { vista: 'duplicados', alerta: idAlerta }
-    });
-  }
-
-  obtenerRadicadoAlerta(alerta: AlertaDuplicadoResumen, lado: 'menor' | 'mayor'): string {
-    const pet = lado === 'menor' ? alerta.peticion_menor : alerta.peticion_mayor;
-    const idFallback = lado === 'menor' ? alerta.peticion_menor_id : alerta.peticion_mayor_id;
-    return pet?.numero_radicado || `Petición #${idFallback}`;
-  }
-
-  obtenerTipoAlerta(alerta: AlertaDuplicadoResumen): string {
-    return (
-      alerta.peticion_mayor?.tipo?.nombre ||
-      alerta.peticion_menor?.tipo?.nombre ||
-      'Reporte ciudadano'
-    );
-  }
-
-  formatearSimilitudAlerta(alerta: AlertaDuplicadoResumen): string {
-    return this.alertasDuplicadosService.formatearPorcentajeSimilitud(alerta.similitud_texto);
-  }
-
-  formatearDistanciaAlerta(alerta: AlertaDuplicadoResumen): string {
-    return this.alertasDuplicadosService.formatearDistanciaMetros(alerta.distancia_metros);
   }
 }

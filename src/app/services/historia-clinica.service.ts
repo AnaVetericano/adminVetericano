@@ -740,12 +740,24 @@ export class HistoriaClinicaService {
     const limpiarFecha = (f: any) => (f && String(f).trim() !== '' ? String(f).trim() : null);
 
     const idAnimal = payload.id_animal || a.id_animal;
+    const idAnimalNum = Number(idAnimal);
+    const tieneIdAnimalValido =
+      idAnimal !== null &&
+      idAnimal !== undefined &&
+      String(idAnimal).trim() !== '' &&
+      Number.isFinite(idAnimalNum) &&
+      idAnimalNum > 0;
     const urlHistorias = environment.apiUrlHistorias || `${this.baseUrlClinica}historias/`;
 
-    // 1. Verificar si ya existe historia para este animal
-    return this.http.get<any>(`${urlHistorias}?id_animal=${idAnimal}`, { headers: this.authHeaders }).pipe(
-      map(res => this.extraerLista(res)),
-      catchError(() => of([])),
+    // 1. Verificar si ya existe historia para este animal (solo cuando id_animal es un número positivo)
+    const historiasPrevias$ = tieneIdAnimalValido
+      ? this.http.get<any>(`${urlHistorias}?id_animal=${idAnimalNum}`, { headers: this.authHeaders }).pipe(
+          map(res => this.extraerLista(res)),
+          catchError(() => of([]))
+        )
+      : of([]);
+
+    return historiasPrevias$.pipe(
       switchMap(listaHistorias => {
         const payloadHistoria: any = {
           id_animal: idAnimal,

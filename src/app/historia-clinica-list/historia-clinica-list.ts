@@ -15,6 +15,7 @@ import { AnimalIconComponent } from '../animal-icon/animal-icon';
 import { PageTitleComponent } from '../page-title/page-title';
 import { PaginadorComponent, PaginarPipe, TAMANO_PAGINA_PREDETERMINADO } from '../paginador/paginador';
 import { PublicacionAdopcionPayload, PublicarAdopcionModal } from './publicar-adopcion-modal/publicar-adopcion-modal';
+import { reducirImagen } from '../utils/reducir-imagen';
 
 export interface HistoriaClinicaItem {
   id_historia: number;
@@ -1592,15 +1593,24 @@ export class HistoriaClinicaListComponent implements OnInit {
     this.guardandoEdicionAnimal = false;
   }
 
-  onFotoAnimalSeleccionada(event: any): void {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.animalEnEdicion.foto_url = reader.result as string;
-        this.cdr.detectChanges();
-      };
-      reader.readAsDataURL(file);
+  async onFotoAnimalSeleccionada(event: any): Promise<void> {
+    const input = event?.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+    try {
+      this.animalEnEdicion.foto_url = await reducirImagen(file);
+      this.cdr.detectChanges();
+    } catch (err: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No fue posible cargar la imagen',
+        text: err?.message || 'No se pudo leer la imagen.',
+        confirmButtonText: 'Aceptar'
+      });
+    } finally {
+      if (input) {
+        input.value = '';
+      }
     }
   }
 

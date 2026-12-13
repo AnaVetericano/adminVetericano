@@ -158,6 +158,55 @@ describe('TriajeInteligentePanelComponent', () => {
     return fixture;
   }
 
+  it.each([
+    { id: 1, rol: 'Administrador' },
+    { id: 2, rol: 'Jurídico' }
+  ])('muestra la asignación automática sin pedir confirmación a $rol', ({ id, rol }) => {
+    authMock.estado.set({ autenticado: true, id_rol: id, rol });
+    const fixture = montarPanel();
+    httpMock.expectOne(`${baseApi}/triaje-ia/peticiones/501/`).flush(crearTriajeMock({
+      n8n_execution_id: '',
+      estado_peticion: 'Asignada',
+      asignado_a_id_peticion: 31,
+      veterinario_asignado_decision_id: 31,
+      decision_veterinario: 'NO_APLICA',
+      justificacion_recomendacion: 'Asignación automática por menor carga activa.'
+    }));
+    fixture.detectChanges();
+    const contenido = fixture.nativeElement as HTMLElement;
+    expect(contenido.querySelector('[data-testid="triaje-estado-peticion"]')?.textContent).toContain('Asignada');
+    expect(contenido.textContent).toContain('Asignado automáticamente');
+    expect(contenido.textContent).toContain('Laura Gómez');
+    expect(contenido.textContent).toContain('hemorragia activa');
+    expect(contenido.textContent).toContain('PET-2026-00499');
+    expect(contenido.querySelector('[data-testid="btn-aceptar-veterinario"]')).toBeNull();
+  });
+
+  it('muestra al administrador el motivo de la espera de cupo', () => {
+    authMock.estado.set({ autenticado: true, id_rol: 1, rol: 'Administrador' });
+    const fixture = montarPanel();
+    httpMock.expectOne(`${baseApi}/triaje-ia/peticiones/501/`).flush(crearTriajeMock({
+      n8n_execution_id: '',
+      veterinario_recomendado_id: null,
+      justificacion_recomendacion: 'Asignación pendiente por falta de veterinarios activos con cupo.'
+    }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('falta de veterinarios activos con cupo');
+  });
+
+  it('muestra a Jurídico la causa del análisis parcial aunque el resultado se haya guardado', () => {
+    authMock.estado.set({ autenticado: true, id_rol: 2, rol: 'Jurídico' });
+    const fixture = montarPanel();
+    httpMock.expectOne(`${baseApi}/triaje-ia/peticiones/501/`).flush(crearTriajeMock({
+      estado_analisis: 'PARCIAL',
+      estado_envio: 'ENVIADO',
+      ultimo_error_envio: 'Gemini excedió el tiempo de espera.'
+    }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Causa del resultado parcial');
+    expect(fixture.nativeElement.textContent).toContain('Gemini excedió el tiempo de espera.');
+  });
+
   it('muestra estado completo, signos separados, advertencia de contradicción, duplicados, veterinario/sede/carga y nota no probabilística', () => {
     const fixture = montarPanel(501);
     expect(fixture.debugElement.query(By.css('[data-testid="triaje-cargando"]'))).toBeTruthy();

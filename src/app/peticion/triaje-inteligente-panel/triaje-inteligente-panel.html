@@ -20,6 +20,9 @@
           Fecha del análisis:
           <strong class="text-slate-700">{{ formatearFechaHora(triaje.completado_en || triaje.ultimo_intento_en || triaje.fecha_creacion) }}</strong>
         </p>
+        <p *ngIf="triaje?.estado_peticion as estado" data-testid="triaje-estado-peticion" class="text-[11px] text-slate-500">
+          Estado de la petición <strong class="text-slate-700">{{ estado }}</strong>
+        </p>
       </div>
       <span
         *ngIf="!cargando && !errorCarga"
@@ -50,7 +53,7 @@
     data-testid="triaje-automatizacion-desactivada"
     class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-600 flex items-center justify-between gap-2">
     <span>
-      La automatización de triaje inteligente (n8n) está <strong>desactivada</strong> en este entorno.
+      La automatización de triaje inteligente está <strong>desactivada</strong> en este entorno.
       {{ triaje ? 'Puedes revisar los resultados registrados y tomar decisiones humanas.' : 'Las denuncias se gestionan por el flujo manual habitual.' }}
     </span>
   </div>
@@ -106,10 +109,10 @@
 
     <!-- Detalle de envío si hubo fallo de despacho -->
     <div
-      *ngIf="triaje.estado_envio === 'FALLO_TEMPORAL' || triaje.estado_envio === 'FALLO_DEFINITIVO'"
+      *ngIf="triaje.ultimo_error_envio || triaje.estado_envio === 'FALLO_TEMPORAL' || triaje.estado_envio === 'FALLO_DEFINITIVO'"
       class="bg-[#FEECEB] border border-[#F5B7B1] rounded-lg px-3 py-2 text-[11px] text-[#B42318]">
-      <strong>Estado de despacho ({{ triaje.estado_envio }}):</strong>
-      {{ triaje.ultimo_error_envio || 'No se pudo completar el envío automático hacia el orquestador.' }}
+      <strong>{{ triaje.estado_analisis === 'PARCIAL' ? 'Causa del resultado parcial' : 'Estado de despacho (' + triaje.estado_envio + ')' }}:</strong>
+      {{ triaje.ultimo_error_envio || 'El procesamiento automático quedó pendiente.' }}
     </div>
 
     <!-- Advertencia cuando la fotografía contradiga la descripción -->
@@ -186,7 +189,7 @@
 
       <!-- Controles para aceptar o rechazar prioridad sugerida -->
       <div
-        *ngIf="triaje.prioridad_sugerida && !esDuplicada && !esEstadoTerminalPeticion && triaje.decision_veterinario !== 'NO_APLICA'"
+        *ngIf="triaje.prioridad_sugerida && !esDuplicada && !esEstadoTerminalPeticion"
         class="pt-2 border-t border-slate-200 space-y-2">
         <input
           type="text"
@@ -290,7 +293,8 @@
           data-testid="triaje-decision-veterinario-badge"
           [ngClass]="claseBadgeDecision(triaje.decision_veterinario)"
           class="px-2 py-0.5 rounded-md text-[11px] font-semibold border">
-          {{ etiquetaDecision(triaje.decision_veterinario) }}
+          {{ triaje.decision_veterinario === 'NO_APLICA' && triaje.veterinario_asignado_decision_id
+            ? 'Asignado automáticamente' : etiquetaDecision(triaje.decision_veterinario) }}
         </span>
       </div>
 
@@ -340,7 +344,7 @@
 
         <!-- Controles para aceptar (mediante PATCH /asignar/) o rechazar veterinario recomendado -->
         <div
-          *ngIf="!esDuplicada && !esEstadoTerminalPeticion"
+          *ngIf="!esDuplicada && !esEstadoTerminalPeticion && triaje.decision_veterinario !== 'NO_APLICA'"
           class="pt-2 border-t border-slate-200 space-y-2">
           <input
             type="text"
@@ -389,7 +393,7 @@
       </div>
 
       <p *ngIf="posiblesDuplicadosLista.length === 0" class="text-[11px] text-slate-500">
-        El análisis de triaje no encontró denuncias candidatas a duplicado.
+        No hay denuncias candidatas a duplicado registradas en este análisis.
       </p>
 
       <div *ngIf="posiblesDuplicadosLista.length > 0" class="space-y-2">
