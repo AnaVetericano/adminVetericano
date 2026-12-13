@@ -1038,7 +1038,7 @@ body.swal2-toast-shown .swal2-container,
   }
 
   .btn-hero-gold-grad {
-    background: #F1C63C;
+    background: linear-gradient(135deg, #f6d567 0%, #f1c63c 52%, #dfb022 100%);
     background-size: 165% 100%;
     background-position: 0% 50%;
     box-shadow:
@@ -1071,7 +1071,7 @@ body.swal2-toast-shown .swal2-container,
 
   .btn-gold-grad {
     --lev-hover: var(--raise-gold-hover);
-    background: #F1C63C;
+    background: linear-gradient(135deg, #f9cd63 0%, #f1c63c 50%, #dfb022 100%);
     background-size: 165% 100%;
     background-position: 0% 50%;
     box-shadow: var(--raise-gold);

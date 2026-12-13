@@ -1,18 +1,18 @@
-<!-- Declaración del título para la barra superior institucional -->
+<!-- Declaración del título diferenciado del Dashboard operativo -->
 <app-page-title
-  titulo="Analítica de Datos y Reportes"
-  subtitulo="Inteligencia de datos, analítica clínica y tableros ejecutivos en Databricks"
-  etiqueta="Databricks SQL"
+  titulo="Inteligencia Analítica y Proyecciones"
+  subtitulo="Tendencias históricas, modelos predictivos SQL en Databricks y soporte a decisiones del CBA"
+  etiqueta="Databricks Predictivo"
 />
 
 <div class="p-3 sm:p-5 max-w-[1600px] mx-auto flex flex-col gap-4 font-['Nunito',sans-serif]">
 
   <!-- ========================================================================= -->
-  <!-- BARRA SUPERIOR DE ESTADO Y ACCIONES                                       -->
+  <!-- BARRA SUPERIOR DE TRAZABILIDAD Y ACCIONES                                 -->
   <!-- ========================================================================= -->
   <div class="flex items-center justify-between gap-3 flex-wrap">
 
-    <!-- Badge de origen de datos (Databricks o Respaldo Supabase) -->
+    <!-- Badge de trazabilidad real (origen, esquema, sincronización UTC y latencia) -->
     <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-xs text-xs font-bold text-[#170B3D] flex-wrap">
       <span
         class="w-2 h-2 rounded-full"
@@ -36,8 +36,16 @@
       } @else {
         <span>Analítica Institucional</span>
       }
+      @if (datosAnalitica?.ultima_sincronizacion_utc || datosAnalitica?.ultima_sincronizacion) {
+        <span class="text-[11px] text-slate-500 font-mono">
+          • Corte UTC: {{ datosAnalitica?.ultima_sincronizacion_utc || datosAnalitica?.ultima_sincronizacion }}
+        </span>
+      }
+      @if (datosAnalitica?.latencia_ms) {
+        <span class="text-[11px] text-slate-400 font-medium">• {{ datosAnalitica?.latencia_ms }} ms</span>
+      }
       @if (datosAnalitica?.desde_cache) {
-        <span class="text-[11px] text-slate-400 font-medium">| En caché</span>
+        <span class="text-[11px] text-slate-400 font-medium">• En caché</span>
       }
     </div>
 
@@ -53,47 +61,45 @@
           [class.shadow-xs]="modoVista === 'metricas'"
           [class.text-slate-500]="modoVista !== 'metricas'"
         >
-          Métricas SQL
+          Proyecciones SQL
         </button>
         <button
           type="button"
-          (click)="cambiarModo('embed')"
+          (click)="cambiarModo('ejecutivo')"
           class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
-          [class.bg-white]="modoVista === 'embed'"
-          [class.text-[#170B3D]]="modoVista === 'embed'"
-          [class.shadow-xs]="modoVista === 'embed'"
-          [class.text-slate-500]="modoVista !== 'embed'"
+          [class.bg-white]="modoVista === 'ejecutivo' || modoVista === 'embed'"
+          [class.text-[#170B3D]]="modoVista === 'ejecutivo' || modoVista === 'embed'"
+          [class.shadow-xs]="modoVista === 'ejecutivo' || modoVista === 'embed'"
+          [class.text-slate-500]="modoVista === 'metricas'"
         >
-          AI/BI Embed
+          Tablero Ejecutivo y Exportación
         </button>
       </div>
 
-      @if (modoVista === 'metricas') {
-        <button
-          type="button"
-          (click)="sincronizarConDatabricks()"
-          [disabled]="sincronizando || cargandoMetricas || (datosAnalitica && !puedeSincronizarDatabricks)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#4141A5] hover:bg-[#353583] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xs cursor-pointer"
-          [title]="(datosAnalitica && !puedeSincronizarDatabricks) ? 'Databricks no está activo o configurado en este entorno' : 'Sincronizar agregados desde Supabase hacia Databricks'"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#F1C63C]" [class.animate-spin]="sincronizando" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
-          <span>{{ sincronizando ? 'Sincronizando...' : 'Sincronizar Databricks' }}</span>
-        </button>
-      }
+      <button
+        type="button"
+        (click)="sincronizarConDatabricks()"
+        [disabled]="sincronizando || cargandoMetricas || (datosAnalitica && !puedeSincronizarDatabricks)"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#4141A5] hover:bg-[#353583] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xs cursor-pointer"
+        [title]="(datosAnalitica && !puedeSincronizarDatabricks) ? 'Databricks no está activo o configurado en este entorno' : 'Sincronizar datos reales desde Supabase hacia Databricks'"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#F1C63C]" [class.animate-spin]="sincronizando" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <span>{{ sincronizando ? 'Sincronizando...' : 'Sincronizar Databricks' }}</span>
+      </button>
 
       <button
         type="button"
         (click)="actualizarVista()"
-        [disabled]="modoVista === 'metricas' ? (cargandoMetricas || sincronizando) : (!safeDatabricksUrl || cargando)"
+        [disabled]="cargandoMetricas || sincronizando"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-[#170B3D] bg-white border border-slate-200/90 hover:border-[#4141A5]/30 hover:bg-slate-50 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xs cursor-pointer"
-        title="Recargar datos"
+        title="Recargar cálculos directamente desde Databricks (sin caché)"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           class="w-4 h-4 text-[#4141A5] transition-transform duration-500"
-          [class.animate-spin]="cargandoMetricas || cargando"
+          [class.animate-spin]="cargandoMetricas"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -103,143 +109,754 @@
         </svg>
         <span>Actualizar</span>
       </button>
+    </div>
+  </div>
 
-      @if (modoVista === 'embed') {
+  <!-- ========================================================================= -->
+  <!-- BARRA DE FILTROS INTERACTIVOS REALES                                      -->
+  <!-- ========================================================================= -->
+  <div class="rounded-2xl bg-white border border-slate-200/80 px-4 py-3 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Ventana histórica:</span>
+      @for (d of [7, 30, 90]; track d) {
         <button
           type="button"
-          (click)="togglePantallaCompleta()"
-          [disabled]="!safeDatabricksUrl"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#170B3D] hover:bg-[#353583] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-[#170B3D]/15 cursor-pointer"
-          title="Alternar pantalla completa"
+          (click)="aplicarVentanaDias(d === 7 ? 7 : d === 30 ? 30 : 90)"
+          class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border"
+          [class.bg-[#170B3D]]="diasSeleccionados === d"
+          [class.text-white]="diasSeleccionados === d"
+          [class.border-[#170B3D]]="diasSeleccionados === d"
+          [class.bg-slate-50]="diasSeleccionados !== d"
+          [class.text-slate-600]="diasSeleccionados !== d"
+          [class.border-slate-200]="diasSeleccionados !== d"
         >
-          <span>{{ esPantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa' }}</span>
+          {{ d }} días
+        </button>
+      }
+
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 ml-2 mr-1">Proyección:</span>
+      @for (h of [15, 30]; track h) {
+        <button
+          type="button"
+          (click)="aplicarHorizonte(h === 15 ? 15 : 30)"
+          class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border"
+          [class.bg-[#4141A5]]="horizonteSeleccionado === h"
+          [class.text-white]="horizonteSeleccionado === h"
+          [class.border-[#4141A5]]="horizonteSeleccionado === h"
+          [class.bg-slate-50]="horizonteSeleccionado !== h"
+          [class.text-slate-600]="horizonteSeleccionado !== h"
+          [class.border-slate-200]="horizonteSeleccionado !== h"
+        >
+          +{{ h }} días
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <select
+        [(ngModel)]="tipoSeleccionado"
+        (ngModelChange)="onFiltroCambiado()"
+        aria-label="Filtrar por tipo de petición"
+        class="text-xs font-semibold text-[#170B3D] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#4141A5]"
+      >
+        <option value="">Todos los tipos de petición ({{ tiposPeticionDisponibles.length }})</option>
+        @for (t of tiposPeticionDisponibles; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+
+      <select
+        [(ngModel)]="especieSeleccionada"
+        (ngModelChange)="onFiltroCambiado()"
+        aria-label="Filtrar por especie"
+        class="text-xs font-semibold text-[#170B3D] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#4141A5]"
+      >
+        <option value="">Todas las especies ({{ especiesDisponibles.length }})</option>
+        @for (e of especiesDisponibles; track e) {
+          <option [value]="e">{{ e }}</option>
+        }
+      </select>
+
+      @if (hayFiltrosPersonalizados) {
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#4141A5] bg-[#4141A5]/10 hover:bg-[#4141A5]/15 cursor-pointer"
+        >
+          Restablecer
         </button>
       }
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODO 1: TABLERO DE MÉTRICAS (DATABRICKS O RESPALDO SUPABASE)              -->
-  <!-- ========================================================================= -->
-  @if (modoVista === 'metricas') {
+  @if (hayFiltrosPersonalizados) {
+    <div class="flex items-center gap-2 flex-wrap px-1 text-[11px]">
+      <span class="font-bold text-slate-500 uppercase tracking-wider">Filtros activos:</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-[#170B3D]/10 text-[#170B3D] font-bold">Ventana {{ diasSeleccionados }} días</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-[#4141A5]/10 text-[#4141A5] font-bold">Horizonte +{{ horizonteSeleccionado }} días</span>
+      @if (tipoSeleccionado) {
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">Tipo: {{ tipoSeleccionado }}</span>
+      }
+      @if (especieSeleccionada) {
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">Especie: {{ especieSeleccionada }}</span>
+      }
+    </div>
+  }
 
-    @if (mensajeSincronizacion) {
-      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2">
-        <span>{{ mensajeSincronizacion }}</span>
-        @if (datosAnalitica?.ultima_sincronizacion) {
-          <span class="text-[11px] text-emerald-700 font-mono">Corte UTC: {{ datosAnalitica?.ultima_sincronizacion }}</span>
-        }
+  <!-- BANNERS DE ESTADO -->
+  @if (sincronizando) {
+    <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-semibold flex items-center gap-2.5">
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-[#4141A5]/30 border-t-[#4141A5] animate-spin shrink-0"></span>
+      <span>Despertando SQL Warehouse de Databricks y sincronizando las 11 tablas Delta desde Supabase... Si estaba en reposo puede tardar 20–45 segundos.</span>
+    </div>
+  }
+
+  @if (warehouseDespertando) {
+    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse shrink-0"></span>
+        <span>{{ mensajeWarehouse || 'El SQL Warehouse de Databricks está despertando. Espera unos segundos y vuelve a intentar.' }}</span>
       </div>
-    }
-
-    @if (esRespaldoSupabase && datosAnalitica?.mensaje) {
-      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-3 flex-wrap">
-        <span>{{ datosAnalitica?.mensaje }}</span>
-        @if (puedeSincronizarDatabricks) {
-          <button
-            type="button"
-            (click)="sincronizarConDatabricks()"
-            [disabled]="sincronizando"
-            class="px-3 py-1 rounded-lg bg-[#4141A5] text-white text-xs font-bold hover:bg-[#353583] cursor-pointer shrink-0 disabled:opacity-50"
-          >
-            {{ sincronizando ? 'Sincronizando...' : 'Sincronizar Databricks ahora' }}
-          </button>
-        }
-      </div>
-    }
-
-    @if (errorMetricas) {
-      <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center justify-between gap-3">
-        <span>{{ errorMetricas }}</span>
+      <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
           (click)="cargarMetricasDatabricks(true)"
-          class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 cursor-pointer shrink-0"
+          [disabled]="cargandoMetricas || sincronizando"
+          class="px-3 py-1 rounded-lg bg-sky-700 text-white text-xs font-bold hover:bg-sky-800 cursor-pointer disabled:opacity-50"
         >
-          Reintentar
+          Actualizar ahora
         </button>
-      </div>
-    }
-
-    @if (cargandoMetricas && !datosAnalitica) {
-      <div class="rounded-2xl bg-white border border-slate-200/80 p-12 flex flex-col items-center justify-center text-center gap-3">
-        <div class="w-12 h-12 rounded-full border-4 border-[#4141A5]/20 border-t-[#4141A5] animate-spin"></div>
-        <p class="text-sm font-bold text-[#170B3D]">Consultando métricas analíticas...</p>
-        <p class="text-xs text-slate-500">Si el Serverless Starter Warehouse está despertando, puede tardar unos segundos.</p>
-      </div>
-    } @else if (datosAnalitica && !tieneDatosAnalitica) {
-      <div class="rounded-2xl bg-white border border-slate-200/80 p-8 text-center flex flex-col items-center gap-4">
-        <div class="w-14 h-14 rounded-2xl bg-[#170B3D] text-[#F5C842] flex items-center justify-center font-black text-xl">DB</div>
-        <div class="space-y-1 max-w-lg">
-          <h3 class="text-lg font-black text-[#170B3D]">Sin datos analíticos disponibles</h3>
-          <p class="text-xs sm:text-sm text-slate-600">{{ datosAnalitica.mensaje }}</p>
-        </div>
         @if (puedeSincronizarDatabricks) {
           <button
             type="button"
             (click)="sincronizarConDatabricks()"
-            [disabled]="sincronizando"
-            class="px-5 py-2.5 rounded-xl bg-[#4141A5] hover:bg-[#353583] text-white text-xs sm:text-sm font-bold transition cursor-pointer disabled:opacity-50"
+            [disabled]="sincronizando || cargandoMetricas"
+            class="px-3 py-1 rounded-lg bg-[#4141A5] text-white text-xs font-bold hover:bg-[#353583] cursor-pointer disabled:opacity-50"
           >
-            {{ sincronizando ? 'Sincronizando con Databricks...' : 'Sincronizar ahora desde Supabase' }}
+            Reintentar sincronización
           </button>
         }
       </div>
-    } @else if (datosAnalitica && tieneDatosAnalitica) {
+    </div>
+  }
 
-      <!-- KPIs Ejecutivos -->
+  @if (mensajeSincronizacion) {
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2 flex-wrap">
+      <span>{{ mensajeSincronizacion }}</span>
+      @if (datosAnalitica?.ultima_sincronizacion_utc || datosAnalitica?.ultima_sincronizacion) {
+        <span class="text-[11px] text-emerald-700 font-mono">Corte UTC: {{ datosAnalitica?.ultima_sincronizacion_utc || datosAnalitica?.ultima_sincronizacion }}</span>
+      }
+    </div>
+  }
+
+  @if (esRespaldoSupabase && datosAnalitica?.mensaje && !warehouseDespertando) {
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-3 flex-wrap">
+      <span>{{ datosAnalitica?.mensaje }}</span>
+      @if (puedeSincronizarDatabricks) {
+        <button
+          type="button"
+          (click)="sincronizarConDatabricks()"
+          [disabled]="sincronizando"
+          class="px-3 py-1 rounded-lg bg-[#4141A5] text-white text-xs font-bold hover:bg-[#353583] cursor-pointer shrink-0 disabled:opacity-50"
+        >
+          {{ sincronizando ? 'Sincronizando...' : 'Sincronizar Databricks ahora' }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (errorMetricas) {
+    <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center justify-between gap-3">
+      <span>{{ errorMetricas }}</span>
+      <button
+        type="button"
+        (click)="cargarMetricasDatabricks(true)"
+        class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 cursor-pointer shrink-0"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargandoMetricas && !datosAnalitica) {
+    <div class="rounded-2xl bg-white border border-slate-200/80 p-12 flex flex-col items-center justify-center text-center gap-3">
+      <div class="w-12 h-12 rounded-full border-4 border-[#4141A5]/20 border-t-[#4141A5] animate-spin"></div>
+      <p class="text-sm font-bold text-[#170B3D]">Calculando métricas y proyecciones SQL en Databricks...</p>
+      <p class="text-xs text-slate-500">Si el Serverless Starter Warehouse está despertando, puede tardar unos segundos.</p>
+    </div>
+  } @else if (datosAnalitica && !tieneDatosAnalitica) {
+    <div class="rounded-2xl bg-white border border-slate-200/80 p-8 text-center flex flex-col items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-[#170B3D] text-[#F1C63C] flex items-center justify-center font-black text-xl">DB</div>
+      <div class="space-y-1 max-w-lg">
+        <h3 class="text-lg font-black text-[#170B3D]">Sin datos analíticos disponibles</h3>
+        <p class="text-xs sm:text-sm text-slate-600">{{ datosAnalitica.mensaje }}</p>
+      </div>
+      @if (puedeSincronizarDatabricks) {
+        <button
+          type="button"
+          (click)="sincronizarConDatabricks()"
+          [disabled]="sincronizando"
+          class="px-5 py-2.5 rounded-xl bg-[#4141A5] hover:bg-[#353583] text-white text-xs sm:text-sm font-bold transition cursor-pointer disabled:opacity-50"
+        >
+          {{ sincronizando ? 'Sincronizando con Databricks...' : 'Sincronizar ahora desde Supabase' }}
+        </button>
+      }
+    </div>
+  } @else if (datosAnalitica && tieneDatosAnalitica) {
+
+    <!-- ======================================================================= -->
+    <!-- MODO 1: PROYECCIONES SQL Y ANALÍTICA PREDICTIVA                         -->
+    <!-- ======================================================================= -->
+    @if (modoVista === 'metricas') {
+
+      <!-- KPIs Históricos y Filtrados con Trazabilidad -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Peticiones</p>
-          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ datosAnalitica.kpis.total_peticiones }}</p>
-          <p class="text-[11px] text-slate-500 mt-1">{{ datosAnalitica.kpis.peticiones_pendientes }} pendientes</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {{ filtroPeticionesActivo ? 'Peticiones Filtradas' : 'Peticiones Reales' }}
+            </p>
+            @if (filtroPeticionesActivo) {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#4141A5]/10 text-[#4141A5] font-bold">{{ diasSeleccionados }}d</span>
+            }
+          </div>
+          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ peticionesMostradas | number }}</p>
+          <p class="text-[11px] text-slate-500 mt-1">
+            {{ peticionesVigentesMostradas }} vigentes •
+            @if (filtroPeticionesActivo) {
+              de {{ datosAnalitica.kpis.total_peticiones }} totales
+            } @else {
+              {{ datosAnalitica.kpis.peticiones_duplicadas ?? 0 }} duplicadas
+            }
+          </p>
+          @if (datosAnalitica.kpis.alertas_duplicados_pendientes && !filtroPeticionesActivo) {
+            <p class="text-[10px] text-[#4141A5] font-semibold mt-0.5">
+              {{ datosAnalitica.kpis.alertas_duplicados_pendientes }} alertas de duplicidad
+            </p>
+          }
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Casos Atendidos</p>
-          <p class="text-2xl font-black text-[#067647] mt-1">{{ datosAnalitica.kpis.casos_atendidos }}</p>
-          <p class="text-[11px] text-emerald-700 font-semibold mt-1">{{ porcentajeResolucionPeticiones }}% de resolución</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resolución Efectiva</p>
+          <p class="text-2xl font-black text-[#067647] mt-1">{{ porcentajeResolucionPeticiones }}%</p>
+          <p class="text-[11px] text-emerald-700 font-semibold mt-1">
+            {{ casosAtendidosMostrados }} atendidas • {{ peticionesPendientesMostradas }} pendientes
+          </p>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Atenciones Clínicas</p>
-          <p class="text-2xl font-black text-[#4141A5] mt-1">{{ datosAnalitica.kpis.total_atenciones }}</p>
-          <p class="text-[11px] text-slate-500 mt-1">{{ datosAnalitica.kpis.sedes_activas }} sedes activas</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Consultas Clínicas</p>
+            @if (especieSeleccionada) {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold truncate max-w-[85px]">{{ especieSeleccionada }}</span>
+            }
+          </div>
+          <p class="text-2xl font-black text-[#4141A5] mt-1">
+            {{ consultasMostradas | number }}
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1">
+            {{ datosAnalitica.proyecciones?.capacidad_clinica?.promedio_consultas_semanal ?? 0 }}/sem
+            @if (filtroClinicaActivo && datosAnalitica.kpis.total_consultas_clinicas) {
+              • de {{ datosAnalitica.kpis.total_consultas_clinicas }} hist.
+            } @else {
+              en ventana {{ diasSeleccionados }}d
+            }
+          </p>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Animales Activos</p>
-          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ datosAnalitica.kpis.total_animales_activos }}</p>
-          <p class="text-[11px] text-slate-500 mt-1">{{ datosAnalitica.kpis.publicaciones_adopcion_activas }} en adopción</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Esterilización Censo</p>
+          <p class="text-2xl font-black text-[#170B3D] mt-1">
+            {{ datosAnalitica.proyecciones?.capacidad_clinica?.esterilizacion_global_pct ?? 0 }}%
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1">
+            {{ esterilizadosMostrados }} de {{ animalesActivosMostrados }} activos (meta {{ datosAnalitica.proyecciones?.capacidad_clinica?.meta_esterilizacion_pct ?? 80 }}%)
+          </p>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs col-span-2 sm:col-span-1">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Alertas Inventario</p>
-          <p class="text-2xl font-black text-amber-600 mt-1">{{ datosAnalitica.kpis.lotes_vencidos + datosAnalitica.kpis.lotes_proximos_vencer }}</p>
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stock Farmacia CBA</p>
+            <span
+              class="text-[10px] px-1.5 py-0.5 rounded font-bold"
+              [class.bg-amber-100]="insumosEnRiesgo.length > 0"
+              [class.text-amber-800]="insumosEnRiesgo.length > 0"
+              [class.bg-emerald-100]="insumosEnRiesgo.length === 0"
+              [class.text-emerald-800]="insumosEnRiesgo.length === 0"
+            >
+              {{ insumosEnRiesgo.length > 0 ? insumosEnRiesgo.length + ' alerta(s)' : 'Estable' }}
+            </span>
+          </div>
+          <p class="text-2xl font-black text-[#170B3D] mt-1">{{ stockTotalFarmacia | number }} <span class="text-xs font-bold text-slate-400">uds</span></p>
           <p class="text-[11px] text-slate-500 mt-1">
-            {{ datosAnalitica.kpis.lotes_vencidos }} vencidos • {{ datosAnalitica.kpis.lotes_proximos_vencer }} próximos
+            {{ stockBodegaFarmacia | number }} bodega • {{ stockKitFarmacia | number }} en kits ({{ totalInsumosMonitoreados }} ref.)
           </p>
         </div>
       </div>
 
-      <!-- Gráficas Chart.js -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-black text-[#170B3D]">Tendencia diaria de peticiones</h3>
-            <span class="text-[11px] text-slate-400">Últimos 30 días con actividad</span>
+      <!-- ===================================================================== -->
+      <!-- SECCIÓN DEDICADA: PROYECCIONES E INTELIGENCIA PREDICTIVA              -->
+      <!-- ===================================================================== -->
+      @if (datosAnalitica.proyecciones; as proy) {
+        <div class="rounded-2xl bg-gradient-to-r from-[#170B3D] to-[#4141A5] text-white p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="text-[10px] font-black uppercase tracking-widest text-[#F1C63C]">Inteligencia Predictiva SQL (Databricks)</span>
+              <h2 class="text-base sm:text-lg font-black">Proyecciones Operativas a +{{ proy.demanda_peticiones.horizonte_dias }} Días</h2>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 font-mono">
+              {{ datosAnalitica.origen_consulta || datosAnalitica.fuente }}
+            </span>
           </div>
-          <div class="h-64 relative">
-            <canvas #chartTendenciaCanvas></canvas>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white/10 backdrop-blur-xs p-3.5 border border-white/15">
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Demanda Esperada (+{{ proy.demanda_peticiones.horizonte_dias }}d)</p>
+              <p class="text-2xl font-black text-[#F1C63C] mt-1">{{ proy.demanda_peticiones.total_proyectado_periodo }} casos</p>
+              <p class="text-[11px] text-white/85 mt-1">
+                Pendiente: {{ proy.demanda_peticiones.pendiente_diaria >= 0 ? '+' : '' }}{{ proy.demanda_peticiones.pendiente_diaria }}/día •
+                Prom. 7d: {{ proy.demanda_peticiones.promedio_diario_reciente }}/día
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white/10 backdrop-blur-xs p-3.5 border border-white/15">
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Tiempo de Respuesta Real</p>
+              <p class="text-2xl font-black text-white mt-1">{{ formatearHoras(proy.capacidad_clinica.horas_mediana_visita) }}</p>
+              <p class="text-[11px] text-white/85 mt-1">
+                Mediana visita (prom. {{ formatearHoras(proy.capacidad_clinica.horas_promedio_visita) }}) • Asig. med. {{ formatearHoras(proy.capacidad_clinica.horas_mediana_asignacion) }}
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white/10 backdrop-blur-xs p-3.5 border border-white/15">
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Ritmo Clínico y Variación</p>
+              <p class="text-2xl font-black text-white mt-1">{{ proy.capacidad_clinica.consultas_periodo }} consultas</p>
+              <p class="text-[11px] text-white/85 mt-1">
+                Variación semanal peticiones:
+                <strong class="text-[#F1C63C]">{{ proy.demanda_peticiones.variacion_semanal_pct >= 0 ? '+' : '' }}{{ proy.demanda_peticiones.variacion_semanal_pct }}%</strong>
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white/10 backdrop-blur-xs p-3.5 border border-white/15">
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-bold">Inventario Farmacia CBA</p>
+              <p class="text-2xl font-black text-[#F1C63C] mt-1">{{ stockTotalFarmacia | number }} uds</p>
+              <p class="text-[11px] text-white/85 mt-1 truncate">
+                @if (insumosEnRiesgo.length > 0) {
+                  {{ insumosEnRiesgo.length }} en alerta • Top: {{ insumosEnRiesgo[0].nombre_medicamento }}
+                } @else {
+                  {{ totalInsumosMonitoreados }} insumos estables ({{ stockBodegaFarmacia | number }} bodega / {{ stockKitFarmacia | number }} kits)
+                }
+              </p>
+            </div>
           </div>
         </div>
 
+        <!-- GRÁFICA PRINCIPAL: HISTÓRICO REAL VS PROYECCIÓN PUNTEADA + CONSULTAS -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Proyección de Demanda de Peticiones (Histórico vs. +{{ proy.demanda_peticiones.horizonte_dias }}d)</h3>
+                <p class="text-[11px] text-slate-500">Línea sólida: datos reales • Amarilla: media móvil 7d • Punteada: regresión lineal SQL</p>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-[#4141A5]/10 text-[#4141A5] font-bold">
+                Ventana {{ diasSeleccionados }}d
+              </span>
+            </div>
+            <div class="h-72 relative">
+              <canvas #chartTendenciaCanvas></canvas>
+            </div>
+          </div>
+
+          <!-- Demanda proyectada por tipo de caso -->
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-black text-[#170B3D]">Proyección por Tipo de Caso</h3>
+              <span class="text-[11px] text-slate-400">+{{ proy.demanda_peticiones.horizonte_dias }}d</span>
+            </div>
+            @if (proy.demanda_peticiones.por_tipo.length === 0) {
+              <p class="text-xs text-slate-400">Sin registros en la ventana seleccionada.</p>
+            } @else {
+              <div class="divide-y divide-slate-100 text-xs flex-1">
+                @for (item of proy.demanda_peticiones.por_tipo; track item.tipo) {
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="font-bold text-[#170B3D] truncate">{{ item.tipo }}</p>
+                      <p class="text-[11px] text-slate-500">
+                        {{ item.total_periodo }} reales ({{ item.promedio_diario }}/día) • var. sem.
+                        <span [class.text-rose-600]="item.variacion_semanal_pct > 0" [class.text-emerald-700]="item.variacion_semanal_pct < 0">
+                          {{ item.variacion_semanal_pct >= 0 ? '+' : '' }}{{ item.variacion_semanal_pct }}%
+                        </span>
+                      </p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#170B3D]/5 text-[#170B3D] font-black shrink-0">
+                      ~{{ item.proyectado_periodo }} est.
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- CAPACIDAD CLÍNICA, ESTERILIZACIONES Y RITMO DE CONSULTAS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Capacidad Clínica (Consultas Diarias Reales)</h3>
+                <p class="text-[11px] text-slate-500">Basado en consultas registradas en historia clínica ({{ proy.capacidad_clinica.consultas_periodo }} en la ventana)</p>
+              </div>
+              <span class="text-[11px] font-bold text-[#4141A5]">{{ proy.capacidad_clinica.promedio_consultas_semanal }}/sem</span>
+            </div>
+            <div class="h-60 relative">
+              <canvas #chartConsultasCanvas></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Avance hacia Meta de Esterilización ({{ proy.capacidad_clinica.meta_esterilizacion_pct }}%)</h3>
+                <p class="text-[11px] text-slate-500">Brecha real sobre el censo activo por especie</p>
+              </div>
+              <span class="text-xs font-black text-[#170B3D]">{{ proy.capacidad_clinica.esterilizacion_global_pct }}% global</span>
+            </div>
+            <div class="space-y-3">
+              @for (esp of proy.capacidad_clinica.esterilizacion_por_especie; track esp.especie) {
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-xs gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-[#170B3D]">{{ esp.especie }}</span>
+                      @if (esp.disponibles_adopcion > 0) {
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
+                          {{ esp.disponibles_adopcion }} adopción
+                        </span>
+                      }
+                    </div>
+                    <span class="text-slate-600">
+                      {{ esp.esterilizados }}/{{ esp.total_activos }} ({{ esp.porcentaje_actual }}%) •
+                      <strong class="text-[#4141A5]">faltan {{ esp.faltantes_para_meta }}</strong>
+                    </span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden relative">
+                    <div
+                      class="h-full rounded-full bg-[#4141A5] transition-all duration-500"
+                      [style.width.%]="esp.porcentaje_actual"
+                    ></div>
+                    <div
+                      class="absolute top-0 bottom-0 w-0.5 bg-[#F1C63C]"
+                      [style.left.%]="proy.capacidad_clinica.meta_esterilizacion_pct"
+                      title="Meta institucional {{ proy.capacidad_clinica.meta_esterilizacion_pct }}%"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- DESGLOSE CLÍNICO POR ESPECIE / SEDES Y ADOPCIONES -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Actividad Clínica por Especie y Sede</h3>
+                <p class="text-[11px] text-slate-500">Consultas en historia clínica ({{ diasSeleccionados }}d) y atenciones por sede</p>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                {{ datosAnalitica.kpis.total_atenciones }} atenciones
+              </span>
+            </div>
+
+            @if ((proy.capacidad_clinica.consultas_por_especie || []).length > 0) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                @for (ce of proy.capacidad_clinica.consultas_por_especie; track ce.especie) {
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+                    <div>
+                      <p class="font-bold text-[#170B3D]">{{ ce.especie }}</p>
+                      <p class="text-[11px] text-slate-500">{{ ce.animales_unicos }} pacientes • {{ ce.ingresos_cba }} ing. CBA</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-[#4141A5]/10 text-[#4141A5] font-black">{{ ce.total_consultas }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (datosAnalitica.atenciones_por_sede.length > 0) {
+              <div class="border-t border-slate-100 pt-2.5 space-y-1.5">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Atenciones formales por sede</p>
+                @for (s of datosAnalitica.atenciones_por_sede; track s.sede) {
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-[#170B3D]">{{ s.sede }}</span>
+                    <span class="text-slate-600 font-bold">{{ s.total_atenciones }} atenciones ({{ s.animales_unicos }} animales)</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-black text-[#170B3D]">Gestión de Adopciones y Censo Disponible</h3>
+                <p class="text-[11px] text-slate-500">Publicaciones y solicitudes ciudadanas consolidadas en Databricks</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">{{ datosAnalitica.kpis.publicaciones_adopcion_activas }} publicadas</span>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">{{ datosAnalitica.kpis.solicitudes_adopcion_pendientes }} pend.</span>
+              </div>
+            </div>
+
+            @if (datosAnalitica.adopciones_resumen.length === 0) {
+              <p class="text-xs text-slate-400">Sin registros de adopciones en el esquema analítico.</p>
+            } @else {
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                @for (ad of datosAnalitica.adopciones_resumen; track ad.estado) {
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <p class="font-bold text-[#170B3D] truncate">{{ ad.estado }}</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                      <strong class="text-[#4141A5]">{{ ad.total_publicaciones }}</strong> pub. •
+                      <strong class="text-[#170B3D]">{{ ad.total_solicitudes }}</strong> sol.
+                    </p>
+                  </div>
+                }
+              </div>
+              <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
+                <span>Total histórico: {{ totalPublicacionesAdopcion }} publicaciones • {{ totalSolicitudesAdopcion }} solicitudes</span>
+                <span>{{ datosAnalitica.kpis.disponibles_adopcion_filtrados ?? 0 }} animales disp.</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- PROYECCIÓN DE QUIEBRE DE STOCK FARMACÉUTICO (KARDEX + BODEGA + KITS) -->
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h3 class="text-sm font-black text-[#170B3D]">Inventario Farmacia CBA y Proyección de Cobertura</h3>
+              <p class="text-[11px] text-slate-500">
+                Cruce real entre stock actual (bodega + kits veterinarios) y salidas registradas en Kardex durante los últimos {{ diasSeleccionados }} días
+              </p>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">
+              {{ proy.inventario_cobertura.length }} insumos monitoreados
+            </span>
+          </div>
+
+          <!-- Resumen numérico real de Farmacia CBA -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stock Total</p>
+              <p class="text-lg font-black text-[#170B3D]">{{ stockTotalFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">{{ totalInsumosMonitoreados }} referencias</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bodega Central</p>
+              <p class="text-lg font-black text-[#4141A5]">{{ stockBodegaFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">Lotes generales</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kits Veterinarios</p>
+              <p class="text-lg font-black text-[#067647]">{{ stockKitFarmacia | number }} uds</p>
+              <p class="text-[11px] text-slate-500">En dotación móvil</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kardex ({{ diasSeleccionados }}d)</p>
+              <p class="text-lg font-black text-[#170B3D]">{{ consumoTotalFarmacia | number }} cons.</p>
+              <p class="text-[11px] text-slate-500">
+                {{ rotacionKitFarmacia | number }} a kits • {{ proy.inventario_movimientos?.comprado ?? 0 }} compras
+              </p>
+            </div>
+          </div>
+
+          <!-- Controles de filtro rápido y búsqueda de medicamentos -->
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                (click)="filtroInventario = 'todos'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-[#170B3D]]="filtroInventario === 'todos'"
+                [class.text-white]="filtroInventario === 'todos'"
+                [class.border-[#170B3D]]="filtroInventario === 'todos'"
+                [class.bg-slate-50]="filtroInventario !== 'todos'"
+                [class.text-slate-600]="filtroInventario !== 'todos'"
+                [class.border-slate-200]="filtroInventario !== 'todos'"
+              >
+                Todos ({{ conteoInventario.todos }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'riesgo'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-amber-600]="filtroInventario === 'riesgo'"
+                [class.text-white]="filtroInventario === 'riesgo'"
+                [class.border-amber-600]="filtroInventario === 'riesgo'"
+                [class.bg-slate-50]="filtroInventario !== 'riesgo'"
+                [class.text-slate-600]="filtroInventario !== 'riesgo'"
+                [class.border-slate-200]="filtroInventario !== 'riesgo'"
+              >
+                Alerta / Agotados ({{ conteoInventario.riesgo }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'con_stock'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-[#4141A5]]="filtroInventario === 'con_stock'"
+                [class.text-white]="filtroInventario === 'con_stock'"
+                [class.border-[#4141A5]]="filtroInventario === 'con_stock'"
+                [class.bg-slate-50]="filtroInventario !== 'con_stock'"
+                [class.text-slate-600]="filtroInventario !== 'con_stock'"
+                [class.border-slate-200]="filtroInventario !== 'con_stock'"
+              >
+                Con stock ({{ conteoInventario.conStock }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroInventario = 'con_consumo'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                [class.bg-emerald-700]="filtroInventario === 'con_consumo'"
+                [class.text-white]="filtroInventario === 'con_consumo'"
+                [class.border-emerald-700]="filtroInventario === 'con_consumo'"
+                [class.bg-slate-50]="filtroInventario !== 'con_consumo'"
+                [class.text-slate-600]="filtroInventario !== 'con_consumo'"
+                [class.border-slate-200]="filtroInventario !== 'con_consumo'"
+              >
+                Con movimiento ({{ conteoInventario.conConsumo }})
+              </button>
+            </div>
+
+            <input
+              type="search"
+              [(ngModel)]="busquedaInsumo"
+              placeholder="Buscar medicamento o tipo..."
+              aria-label="Buscar medicamento o tipo"
+              class="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[#170B3D] focus:outline-none focus:border-[#4141A5] w-full sm:w-56"
+            />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                  <th class="py-2 pr-3">Insumo / Medicamento</th>
+                  <th class="py-2 px-2">Categoría</th>
+                  <th class="py-2 px-2 text-right">Bodega</th>
+                  <th class="py-2 px-2 text-right">Kits</th>
+                  <th class="py-2 px-2 text-right">Stock Total</th>
+                  <th class="py-2 px-2 text-right">Consumo ({{ diasSeleccionados }}d)</th>
+                  <th class="py-2 px-2 text-right">A Kits</th>
+                  <th class="py-2 px-2 text-right">Cobertura Est.</th>
+                  <th class="py-2 pl-2 text-right">Riesgo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @if (inventarioVisible.length === 0) {
+                  <tr>
+                    <td colspan="9" class="py-4 text-center text-slate-400">No hay insumos que coincidan con el filtro aplicado.</td>
+                  </tr>
+                } @else {
+                  @for (item of inventarioVisible; track item.id_medicamento) {
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-2 pr-3 font-bold text-[#170B3D]">{{ item.nombre_medicamento }}</td>
+                      <td class="py-2 px-2">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">{{ item.tipo }}</span>
+                      </td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_bodega | number }}</td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.stock_kit | number }}</td>
+                      <td class="py-2 px-2 text-right font-black text-[#170B3D]">{{ item.stock_total | number }}</td>
+                      <td class="py-2 px-2 text-right text-slate-600">{{ item.consumo_periodo }}</td>
+                      <td class="py-2 px-2 text-right text-slate-500">{{ item.rotacion_kit_periodo }}</td>
+                      <td class="py-2 px-2 text-right font-bold">
+                        @if (item.dias_cobertura_restantes !== null) {
+                          {{ item.dias_cobertura_restantes }} días
+                        } @else {
+                          <span class="text-slate-400 font-normal">Sin consumo</span>
+                        }
+                      </td>
+                      <td class="py-2 pl-2 text-right">
+                        <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold" [ngClass]="badgeRiesgoClass(item.riesgo_stock)">
+                          {{ item.riesgo_stock }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (inventarioFiltradoBase.length > 12 && !busquedaInsumo.trim() && filtroInventario === 'todos') {
+            <div class="flex justify-center pt-1">
+              <button
+                type="button"
+                (click)="mostrarTodosInsumos = !mostrarTodosInsumos"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#4141A5] bg-[#4141A5]/10 hover:bg-[#4141A5]/15 transition cursor-pointer"
+              >
+                {{ mostrarTodosInsumos ? 'Mostrar primeros 12' : 'Ver todos los ' + inventarioFiltradoBase.length + ' insumos' }}
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- ANÁLISIS TERRITORIAL POR ZONA / BARRIO Y SEDE -->
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+            <div>
+              <h3 class="text-sm font-black text-[#170B3D]">Análisis Territorial por Zona / Sector (Popayán y Cobertura)</h3>
+              <p class="text-[11px] text-slate-500">
+                Concentración de reportes, casos críticos (herido/maltrato) y eficacia de respuesta sin exponer direcciones exactas ni PII
+              </p>
+            </div>
+            @if (datosAnalitica.kpis.sedes_activas === 0) {
+              <span class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                0 sedes registradas en BD: agrupando por sector/barrio real
+              </span>
+            }
+          </div>
+          @if (proy.analisis_territorial.length === 0) {
+            <p class="text-xs text-slate-400">Sin registros territoriales en la ventana seleccionada.</p>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                    <th class="py-2 pr-3">Zona / Barrio</th>
+                    <th class="py-2 px-2">Sede</th>
+                    <th class="py-2 px-2 text-right">Peticiones</th>
+                    <th class="py-2 px-2 text-right">Críticas</th>
+                    <th class="py-2 px-2 text-right">Atendidas</th>
+                    <th class="py-2 px-2 text-right">% Resolución</th>
+                    <th class="py-2 pl-2 text-right">Resp. Prom.</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (z of proy.analisis_territorial; track z.zona_barrio + z.sede) {
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-2 pr-3 font-bold text-[#170B3D]">{{ z.zona_barrio }}</td>
+                      <td class="py-2 px-2 text-slate-600">{{ z.sede }}</td>
+                      <td class="py-2 px-2 text-right font-black text-[#170B3D]">{{ z.total_peticiones }}</td>
+                      <td class="py-2 px-2 text-right text-rose-700 font-bold">{{ z.casos_criticos }}</td>
+                      <td class="py-2 px-2 text-right text-emerald-700 font-bold">{{ z.casos_atendidos }}</td>
+                      <td class="py-2 px-2 text-right font-semibold">{{ z.tasa_resolucion_pct }}%</td>
+                      <td class="py-2 pl-2 text-right text-slate-600">{{ formatearHoras(z.horas_respuesta_promedio) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- GRÁFICAS DESCRIPTIVAS COMPLEMENTARIAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-black text-[#170B3D]">Distribución por estado</h3>
             <span class="text-[11px] text-slate-400">{{ esFuenteDatabricks ? 'Databricks Delta' : 'Respaldo Supabase' }}</span>
           </div>
-          <div class="h-64 relative">
+          <div class="h-60 relative">
             <canvas #chartEstadosCanvas></canvas>
           </div>
         </div>
@@ -247,164 +864,250 @@
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-black text-[#170B3D]">Peticiones por tipo</h3>
-            <span class="text-[11px] text-slate-400">Top categorías</span>
+            <span class="text-[11px] text-slate-400">Ventana {{ diasSeleccionados }}d</span>
           </div>
-          <div class="h-64 relative">
+          <div class="h-60 relative">
             <canvas #chartTiposCanvas></canvas>
           </div>
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-black text-[#170B3D]">Animales activos vs. esterilizados por especie</h3>
-            <span class="text-[11px] text-slate-400">Censo activo</span>
+            <h3 class="text-sm font-black text-[#170B3D]">Censo vs. esterilizados</h3>
+            <span class="text-[11px] text-slate-400">Por especie</span>
           </div>
-          <div class="h-64 relative">
+          <div class="h-60 relative">
             <canvas #chartEspeciesCanvas></canvas>
           </div>
         </div>
       </div>
 
-      <!-- Tablas operativas compactas -->
+      <div class="text-[11px] text-slate-400 flex items-center justify-between flex-wrap gap-2 px-1">
+        <span>Origen: {{ datosAnalitica.origen_consulta || (esFuenteDatabricks ? 'Databricks SQL Warehouse' : 'Respaldo Supabase') }}</span>
+        @if (datosAnalitica.ultima_sincronizacion_utc || datosAnalitica.ultima_sincronizacion) {
+          <span>Último corte (UTC): {{ datosAnalitica.ultima_sincronizacion_utc || datosAnalitica.ultima_sincronizacion }}</span>
+        }
+      </div>
+
+    } @else {
+
+      <!-- ===================================================================== -->
+      <!-- MODO 2: TABLERO EJECUTIVO, EXPORTACIÓN Y VISOR EMBED COLAPSABLE       -->
+      <!-- ===================================================================== -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <h3 class="text-sm font-black text-[#170B3D] mb-2">Atenciones clínicas por sede</h3>
-          @if (datosAnalitica.atenciones_por_sede.length === 0) {
-            <p class="text-xs text-slate-400">Sin atenciones registradas.</p>
-          } @else {
-            <div class="divide-y divide-slate-100 text-xs">
-              @for (item of datosAnalitica.atenciones_por_sede; track item.sede) {
-                <div class="py-2 flex items-center justify-between">
-                  <span class="font-semibold text-[#170B3D]">{{ item.sede }}</span>
-                  <span class="text-slate-600">{{ item.total_atenciones }} atenciones ({{ item.animales_unicos }} animales)</span>
-                </div>
-              }
+        <div class="lg:col-span-2 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="text-[11px] font-black uppercase tracking-wider text-[#4141A5]">Resumen Ejecutivo CBA</span>
+              <h2 class="text-lg font-black text-[#170B3D]">Conclusiones Automáticas Basadas en Datos Reales</h2>
             </div>
-          }
+            <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-mono">
+              Corte UTC: {{ datosAnalitica.ultima_sincronizacion_utc || datosAnalitica.ultima_sincronizacion || 'N/D' }}
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            @for (nota of insightsEjecutivos; track nota) {
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-[#170B3D] font-semibold flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-[#F1C63C] mt-1.5 shrink-0"></span>
+                <span>{{ nota }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div class="p-3 rounded-xl bg-[#170B3D] text-white">
+              <p class="text-[10px] uppercase text-white/70 font-bold">{{ filtroPeticionesActivo ? 'Peticiones Filtradas' : 'Peticiones Vigentes' }}</p>
+              <p class="text-xl font-black mt-0.5">{{ filtroPeticionesActivo ? peticionesMostradas : (datosAnalitica.kpis.peticiones_vigentes ?? datosAnalitica.kpis.total_peticiones) }}</p>
+              <p class="text-[10px] text-white/75">{{ porcentajeResolucionPeticiones }}% resolución</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#4141A5] text-white">
+              <p class="text-[10px] uppercase text-white/70 font-bold">Proyección +{{ horizonteSeleccionado }}d</p>
+              <p class="text-xl font-black text-[#F1C63C] mt-0.5">{{ datosAnalitica.proyecciones?.demanda_peticiones?.total_proyectado_periodo ?? 0 }}</p>
+              <p class="text-[10px] text-white/75">casos estimados</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-100 text-[#170B3D]">
+              <p class="text-[10px] uppercase text-slate-500 font-bold">Consultas Clínicas</p>
+              <p class="text-xl font-black mt-0.5">{{ consultasMostradas }}</p>
+              <p class="text-[10px] text-slate-500">{{ esterilizadosMostrados }}/{{ animalesActivosMostrados }} esterilizados</p>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+              <p class="text-[10px] uppercase font-bold">Stock Farmacia CBA</p>
+              <p class="text-xl font-black mt-0.5">{{ stockTotalFarmacia | number }} uds</p>
+              <p class="text-[10px] text-emerald-800">{{ insumosEnRiesgo.length }} en alerta / agotados</p>
+            </div>
+          </div>
         </div>
 
-        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <h3 class="text-sm font-black text-[#170B3D] mb-2">Resumen de adopciones</h3>
-          @if (datosAnalitica.adopciones_resumen.length === 0) {
-            <p class="text-xs text-slate-400">Sin publicaciones ni solicitudes registradas aún.</p>
-          } @else {
-            <div class="divide-y divide-slate-100 text-xs">
-              @for (item of datosAnalitica.adopciones_resumen; track item.estado) {
-                <div class="py-2 flex items-center justify-between">
-                  <span class="font-semibold text-[#170B3D]">{{ item.estado }}</span>
-                  <span class="text-slate-600">{{ item.total_publicaciones }} pub. • {{ item.total_solicitudes }} solic.</span>
-                </div>
-              }
-            </div>
-          }
-        </div>
+        <!-- Panel de exportación real -->
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <span class="text-[11px] font-black uppercase tracking-wider text-[#4141A5]">Exportación Institucional</span>
+            <h3 class="text-base font-black text-[#170B3D]">Descargar Reportes Analíticos</h3>
+            <p class="text-xs text-slate-600">
+              Exporta las cifras reales y proyecciones calculadas en Databricks (sin PII) para comité directivo o sustentación.
+            </p>
+          </div>
 
-        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
-          <h3 class="text-sm font-black text-[#170B3D] mb-2">Estado de inventario CBA</h3>
-          @if (datosAnalitica.inventario_por_estado.length === 0) {
-            <p class="text-xs text-slate-400">Sin lotes registrados.</p>
-          } @else {
-            <div class="divide-y divide-slate-100 text-xs">
-              @for (item of datosAnalitica.inventario_por_estado; track item.estado_vencimiento) {
-                <div class="py-2 flex items-center justify-between">
-                  <span class="font-semibold text-[#170B3D]">{{ item.estado_vencimiento }}</span>
-                  <span class="text-slate-600">{{ item.total_lotes }} lotes • {{ item.unidades_totales }} uds.</span>
-                </div>
-              }
-            </div>
-          }
+          <div class="flex flex-col gap-2.5">
+            <button
+              type="button"
+              (click)="exportarExcel()"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#170B3D] hover:bg-[#353583] text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span>Descargar Excel Multi-Hoja (.xlsx)</span>
+            </button>
+            <button
+              type="button"
+              (click)="exportarCsv()"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#4141A5] hover:bg-[#353583] text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span>Descargar Serie Predictiva (.csv)</span>
+            </button>
+            <button
+              type="button"
+              (click)="imprimirReporte()"
+              class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#170B3D] text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              Imprimir / Guardar PDF
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="text-[11px] text-slate-400 flex items-center justify-between flex-wrap gap-2 px-1">
-        <span>
-          @if (esFuenteDatabricks) {
-            Fuente: Databricks SQL Warehouse ({{ datosAnalitica.warehouse_id }})
-          } @else {
-            Fuente: Respaldo operativo directo (Supabase)
-          }
-        </span>
-        @if (datosAnalitica.ultima_sincronizacion) {
-          <span>Último corte (UTC): {{ datosAnalitica.ultima_sincronizacion }}</span>
+      <!-- Desglose Ejecutivo Consolidado por Áreas (Peticiones, Especies, Farmacia) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Peticiones por Tipo ({{ diasSeleccionados }}d)</h3>
+          <div class="divide-y divide-slate-100 text-xs">
+            @for (t of datosAnalitica.peticiones_por_tipo; track t.tipo) {
+              <div class="py-1.5 flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-700 truncate">{{ t.tipo }}</span>
+                <span class="font-black text-[#170B3D]">{{ t.total }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Censo y Esterilización por Especie</h3>
+          <div class="divide-y divide-slate-100 text-xs">
+            @for (e of datosAnalitica.animales_por_especie; track e.especie) {
+              <div class="py-1.5 flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-700">{{ e.especie }}</span>
+                <span class="text-slate-600">
+                  <strong class="text-[#170B3D]">{{ e.total_activos }}</strong> activos •
+                  <strong class="text-[#4141A5]">{{ e.esterilizados }}</strong> ester.
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+          <h3 class="text-sm font-black text-[#170B3D]">Prioridades de Farmacia y Adopción</h3>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Bodega Central / Kits</span>
+              <span class="font-black text-[#170B3D]">{{ stockBodegaFarmacia | number }} / {{ stockKitFarmacia | number }} uds</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Adopciones publicadas</span>
+              <span class="font-black text-emerald-700">{{ datosAnalitica.kpis.publicaciones_adopcion_activas }}</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600">Solicitudes pendientes</span>
+              <span class="font-black text-amber-700">{{ datosAnalitica.kpis.solicitudes_adopcion_pendientes }}</span>
+            </div>
+            @for (item of insumosEnRiesgo.slice(0, 3); track item.id_medicamento) {
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-slate-700 font-semibold truncate pr-2">{{ item.nombre_medicamento }}</span>
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0" [ngClass]="badgeRiesgoClass(item.riesgo_stock)">
+                  {{ item.riesgo_stock }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Opción avanzada colapsable para Databricks AI/BI Embed -->
+      <div class="rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden">
+        <button
+          type="button"
+          (click)="mostrarEmbedAvanzado = !mostrarEmbedAvanzado"
+          class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition cursor-pointer"
+        >
+          <div>
+            <span class="text-xs font-black text-[#170B3D]">Visor Embebido Databricks AI/BI (Opción Avanzada)</span>
+            <p class="text-[11px] text-slate-500">Para workspaces con embed público habilitado o sesión activa de Databricks</p>
+          </div>
+          <span class="text-xs font-bold text-[#4141A5]">{{ mostrarEmbedAvanzado ? 'Ocultar ▲' : 'Desplegar ▼' }}</span>
+        </button>
+
+        @if (mostrarEmbedAvanzado) {
+          <div
+            #contenedorDashboard
+            class="relative w-full border-t border-slate-200 bg-white overflow-hidden min-h-[60vh] h-[65vh]"
+            [class.fixed]="esPantallaCompleta"
+            [class.inset-0]="esPantallaCompleta"
+            [class.z-50]="esPantallaCompleta"
+            [class.!h-screen]="esPantallaCompleta"
+          >
+            @if (safeDatabricksUrl) {
+              <div class="h-11 bg-[#170B3D] text-white px-4 flex items-center justify-between">
+                <span class="text-xs font-bold">Databricks AI/BI Embed</span>
+                <button
+                  type="button"
+                  (click)="togglePantallaCompleta()"
+                  class="px-2.5 py-1 rounded-lg bg-[#4141A5] text-[#F1C63C] text-xs font-bold cursor-pointer"
+                >
+                  {{ esPantallaCompleta ? '✕ Salir' : 'Pantalla completa' }}
+                </button>
+              </div>
+              <iframe
+                #iframeDatabricks
+                [src]="safeDatabricksUrl"
+                (load)="onIframeLoaded()"
+                frameborder="0"
+                allowfullscreen
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                title="Dashboard de Analítica Databricks AI/BI"
+                class="w-full h-full border-0 block bg-white"
+              ></iframe>
+            } @else {
+              <div class="p-6 sm:p-8 flex flex-col items-center justify-center text-center h-full">
+                <div class="max-w-xl w-full space-y-4">
+                  <p class="text-xs sm:text-sm text-slate-600">
+                    En Databricks Free Edition el embebido externo suele requerir sesión activa en el workspace. Si cuentas con un enlace HTTPS embebible, pruébalo aquí:
+                  </p>
+                  @if (errorValidacion) {
+                    <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left">
+                      {{ errorValidacion }}
+                    </div>
+                  }
+                  <div class="flex flex-col sm:flex-row items-center gap-2">
+                    <input
+                      type="url"
+                      [(ngModel)]="urlPrueba"
+                      placeholder="Pegue aquí una URL HTTPS de Databricks AI/BI"
+                      class="w-full flex-1 text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-[#170B3D]"
+                    />
+                    <button
+                      type="button"
+                      (click)="probarEnlace()"
+                      [disabled]="!urlPrueba.trim()"
+                      class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-[#4141A5] text-white disabled:opacity-40 cursor-pointer"
+                    >
+                      Probar enlace
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
     }
-
-  } @else {
-
-    <!-- ========================================================================= -->
-    <!-- MODO 2: IFRAME OPCIONAL DE DATABRICKS AI/BI                               -->
-    <!-- ========================================================================= -->
-    <div
-      #contenedorDashboard
-      class="relative w-full rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden transition-all duration-300 min-h-[75vh] h-[calc(100vh-170px)]"
-      [class.fixed]="esPantallaCompleta"
-      [class.inset-0]="esPantallaCompleta"
-      [class.z-50]="esPantallaCompleta"
-      [class.!h-screen]="esPantallaCompleta"
-      [class.!rounded-none]="esPantallaCompleta"
-    >
-      @if (esPantallaCompleta) {
-        <div class="h-12 bg-[#170B3D] text-white px-4 flex items-center justify-between z-20 relative">
-          <span class="text-xs font-bold tracking-wide">Databricks AI/BI - Modo Pantalla Completa</span>
-          <button
-            type="button"
-            (click)="togglePantallaCompleta()"
-            class="px-2.5 py-1 rounded-lg bg-[#4141A5] hover:bg-[#353583] text-[#F1C63C] text-xs font-bold transition cursor-pointer"
-          >
-            ✕ Salir
-          </button>
-        </div>
-      }
-
-      @if (safeDatabricksUrl) {
-        @if (cargando) {
-          <div class="absolute inset-0 z-10 bg-white/95 flex flex-col items-center justify-center p-6 text-center">
-            <div class="w-12 h-12 rounded-full border-4 border-[#4141A5]/20 border-t-[#4141A5] animate-spin mb-3"></div>
-            <h3 class="text-base font-bold text-[#170B3D]">Cargando Dashboard de Databricks AI/BI...</h3>
-          </div>
-        }
-        <iframe
-          #iframeDatabricks
-          [src]="safeDatabricksUrl"
-          (load)="onIframeLoaded()"
-          frameborder="0"
-          allowfullscreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-          title="Dashboard de Analítica Databricks AI/BI"
-          class="w-full h-full border-0 block bg-white"
-        ></iframe>
-      } @else {
-        <div class="w-full h-full flex flex-col items-center justify-center p-6 sm:p-10 text-center overflow-y-auto">
-          <div class="max-w-xl w-full bg-slate-50/70 border border-slate-200/90 rounded-2xl p-6 space-y-5">
-            <h2 class="text-xl font-black text-[#170B3D]">Visor Embebido Databricks AI/BI (Opcional)</h2>
-            <p class="text-xs sm:text-sm text-slate-600">
-              En Databricks Free Edition el embebido público por iframe suele requerir sesión activa en el workspace; usa la pestaña <strong>Métricas SQL</strong> para visualizar los datos sincronizados directamente en Angular, o prueba aquí un enlace HTTPS embebible.
-            </p>
-            @if (errorValidacion) {
-              <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left">
-                {{ errorValidacion }}
-              </div>
-            }
-            <div class="flex flex-col sm:flex-row items-center gap-2">
-              <input
-                type="url"
-                [(ngModel)]="urlPrueba"
-                placeholder="Pegue aquí una URL HTTPS de Databricks AI/BI"
-                class="w-full flex-1 text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-[#170B3D]"
-              />
-              <button
-                type="button"
-                (click)="probarEnlace()"
-                [disabled]="!urlPrueba.trim()"
-                class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-[#4141A5] text-white disabled:opacity-40 cursor-pointer"
-              >
-                Probar enlace
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-    </div>
   }
 </div>
